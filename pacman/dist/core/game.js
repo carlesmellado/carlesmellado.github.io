@@ -3,11 +3,13 @@
  * READY/…/GAME OVER), scatter/chase wave engine, frightened cascade, fruit,
  * scoring/lives/extra life, collisions and audio dispatch (spec D/E).
  */
-import { WAVE_SCHEDULE, FRIGHTENED_FRAMES_BY_LEVEL, FRIGHTENED_FLASH_FRAMES, SCORING, FRUIT, READY_FRAMES, LEVEL_CLEAR_FRAMES, MAZE_FLASH_FRAMES, DEATH_ANIM_FRAMES, POPUP_FRAMES, GHOST_ORDER, } from '../constants/index.js';
+import { WAVE_SCHEDULE, getLevelProfile, FRIGHTENED_FRAMES_BY_LEVEL, FRIGHTENED_FLASH_FRAMES, SCORING, FRUIT, READY_FRAMES, LEVEL_CLEAR_FRAMES, MAZE_FLASH_FRAMES, DEATH_ANIM_FRAMES, POPUP_FRAMES, GHOST_ORDER, } from '../constants/index.js';
 import { TileMap } from '../grid/tilemap.js';
 import { Pacman } from '../entities/pacman.js';
 import { Ghost } from '../entities/ghost.js';
 import { FRUIT_SPAWN_PX } from '../constants/index.js';
+/** localStorage key for the persistent high score. */
+const HIGH_SCORE_KEY = 'pacman_high_score';
 export class Game {
     map;
     pacman;
@@ -21,6 +23,7 @@ export class Game {
     level = 1;
     /** Scatter/Chase wave engine (spec D). */
     waveIndex = 0;
+    waves = WAVE_SCHEDULE;
     waveFrames = WAVE_SCHEDULE[0].frames;
     waveMode = 'SCATTER';
     /** Frightened state machine. */
@@ -60,7 +63,29 @@ export class Game {
                 this.fullReset();
             this.audio.unlock();
         };
+        this.highScore = this.loadHighScore();
         this.enterReady();
+    }
+    /** Persistent high score across sessions; silently ignored when unavailable. */
+    loadHighScore() {
+        try {
+            const raw = localStorage.getItem(HIGH_SCORE_KEY);
+            if (raw === null)
+                return 0;
+            const val = parseInt(raw, 10);
+            return Number.isFinite(val) && val > 0 ? val : 0;
+        }
+        catch {
+            return 0;
+        }
+    }
+    saveHighScore() {
+        try {
+            localStorage.setItem(HIGH_SCORE_KEY, String(this.highScore));
+        }
+        catch {
+            // localStorage unavailable (private mode / disabled) — ignore
+        }
     }
     // ─── State transitions ────────────────────────────────────────────────────
     enterReady() {
@@ -94,27 +119,33 @@ export class Game {
     }
     nextLevel() {
         this.level++;
+        this.rebuildLevel();
+        this.enterReady();
+    }
+    /** Rebuild board + entities and apply the current level's speed profile. */
+    rebuildLevel() {
         this.map = new TileMap();
         this.pacman = new Pacman(this.map, { onPellet: (kind) => this.onPellet(kind) });
+        this.pacman.level = this.level;
         for (const name of GHOST_ORDER) {
             this.ghosts[name] = new Ghost(this.map, name);
         }
+        this.waves = getLevelProfile(this.level).waves;
         this.waveIndex = 0;
-        this.waveFrames = WAVE_SCHEDULE[0].frames;
-        this.waveMode = WAVE_SCHEDULE[0].mode;
+        this.waveFrames = this.waves[0].frames;
+        this.waveMode = this.waves[0].mode;
         this.frightenedFrames = 0;
         this.dotsEaten = 0;
         this.fruitSpawned = [false, false];
         this.fruitTtl = 0;
-        this.enterReady();
     }
     fullReset() {
         this.score = 0;
         this.lives = 3;
         this.extraLifeAwarded = false;
         this.popups = [];
-        this.nextLevel();
         this.level = 1;
+        this.rebuildLevel();
         this.enterReady();
     }
     // ─── Per-frame update ─────────────────────────────────────────────────────
@@ -155,9 +186,9 @@ export class Game {
         // ── wave timer (scatter/chase, spec D)
         this.waveFrames--;
         if (this.waveFrames <= 0) {
-            this.waveIndex = Math.min(this.waveIndex + 1, WAVE_SCHEDULE.length - 1);
-            this.waveFrames = WAVE_SCHEDULE[this.waveIndex].frames;
-            const mode = WAVE_SCHEDULE[this.waveIndex].mode;
+            this.waveIndex = Math.min(this.waveIndex + 1, this.waves.length - 1);
+            this.waveFrames = this.waves[this.waveIndex].frames;
+            const mode = this.waves[this.waveIndex].mode;
             if (mode !== this.waveMode) {
                 this.waveMode = mode;
                 if (this.frightenedFrames === 0) {
@@ -185,6 +216,7 @@ export class Game {
         // ── ghosts
         const world = {
             frame: this.frame,
+            level: this.level,
             waveMode: this.waveMode,
             frightenedFrames: this.frightenedFrames,
             remainingDots: this.map.pelletsRemainingCount,
@@ -298,8 +330,10 @@ export class Game {
     }
     addScore(points) {
         this.score += points;
-        if (this.score > this.highScore)
+        if (this.score > this.highScore) {
             this.highScore = this.score;
+            this.saveHighScore();
+        }
     }
     nearestGhostDistanceTiles() {
         const p = this.pacman.tile();

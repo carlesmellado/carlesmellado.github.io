@@ -6,7 +6,7 @@
  *    iteration order UP>LEFT>DOWN>RIGHT, no 180° reverse, no UP on bait tiles.
  *  - Frightened: pseudo-random turns at intersections. Eyes path to the door.
  */
-import { Direction, DIR_VECTORS, TILE_SIZE, SPEEDS, GHOST_SPAWNS_PX, SCATTER_TARGETS, HOUSE_BOUNCE_PX, GHOST_DOOR_TILE, TUNNEL_SLOW_COLS, ELROY_THRESHOLDS, ELROY_SPEED_KEYS, } from '../constants/index.js';
+import { Direction, DIR_VECTORS, TILE_SIZE, SPEEDS, GHOST_SPAWNS_PX, SCATTER_TARGETS, HOUSE_BOUNCE_PX, GHOST_DOOR_TILE, TUNNEL_SLOW_COLS, levelSpeeds, } from '../constants/index.js';
 import { Entity } from './entity.js';
 import { TileMap, TileType } from '../grid/tilemap.js';
 /** Tiny deterministic PRNG for frightened ghost turns (seeded per decision). */
@@ -141,20 +141,21 @@ export class Ghost extends Entity {
     roamingSpeed(world) {
         if (this.stage === 'eyes')
             return SPEEDS.ghostEyes;
+        const s = levelSpeeds(world.level);
         const { col } = this.tile();
         const inTunnel = this.tileMap.isTunnelRow(this.tile().row) &&
             (col <= TUNNEL_SLOW_COLS.leftMax || col >= TUNNEL_SLOW_COLS.rightMin);
         if (inTunnel)
-            return SPEEDS.ghostTunnel;
+            return s.ghostTunnel;
         if (this.frightened)
-            return SPEEDS.ghostFrightened;
+            return s.ghostFrightened;
         if (this.name === 'blinky') {
-            if (world.remainingDots <= ELROY_THRESHOLDS.elroy2)
-                return SPEEDS[ELROY_SPEED_KEYS.elroy2];
-            if (world.remainingDots <= ELROY_THRESHOLDS.elroy1)
-                return SPEEDS[ELROY_SPEED_KEYS.elroy1];
+            if (world.remainingDots <= s.elroy2)
+                return s.ghostElroy2;
+            if (world.remainingDots <= s.elroy1)
+                return s.ghostElroy1;
         }
-        return SPEEDS.ghostNormal;
+        return s.ghostNormal;
     }
     updateRoaming(world) {
         this.speed = this.roamingSpeed(world);

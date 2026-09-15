@@ -5,15 +5,26 @@
  */
 import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE, GRID_COLS, GRID_ROWS, PALETTE, Direction, FRIGHTENED_FLASH_PERIOD, READY_FRAMES, } from '../constants/index.js';
 import { TileType } from '../grid/tilemap.js';
+import { traceWallBorders } from './wallOutlines.js';
 const GHOST_COLORS = {
     blinky: PALETTE.blinky,
     pinky: PALETTE.pinky,
     inky: PALETTE.inky,
     clyde: PALETTE.clyde,
 };
+/**
+ * HUD text baselines: labels on grid row 0, values on row 1, leaving row 2
+ * black so nothing ever lands on the maze's top border line (rows 3+).
+ */
+const HUD_LABEL_Y = 8;
+const HUD_VALUE_Y = 16;
 export class Renderer {
     canvas;
     ctx;
+    /** Static wall art baked once per map (normal blue + maze-flash white). */
+    mazeLayer = null;
+    mazeLayerFlash = null;
+    mazeLayerSource = null;
     constructor(canvas) {
         this.canvas = canvas;
         const ctx = canvas.getContext('2d');
@@ -44,58 +55,79 @@ export class Renderer {
     }
     // ─── Maze ─────────────────────────────────────────────────────────────────
     drawMaze(map, frame, flash = false) {
+        this.ensureMazeLayers(map);
         const c = this.ctx;
-        const wallColor = flash ? '#ffffff' : PALETTE.maze;
+        c.drawImage(flash ? this.mazeLayerFlash : this.mazeLayer, 0, 0);
+        // Pellets stay dynamic: they get eaten and energizers blink.
         const dotColor = flash ? '#ffffff' : PALETTE.dot;
         for (let row = 0; row < GRID_ROWS; row++) {
             for (let col = 0; col < GRID_COLS; col++) {
                 const t = map.tileAt(col, row);
-                const x = col * TILE_SIZE;
-                const y = row * TILE_SIZE;
-                if (t === TileType.WALL) {
-                    // Blue 2px border lines on edges adjacent to non-wall tiles.
-                    c.strokeStyle = wallColor;
-                    c.lineWidth = 2;
-                    c.beginPath();
-                    if (!this.isEdge(map, col, row - 1)) {
-                        c.moveTo(x + 1, y + 1);
-                        c.lineTo(x + TILE_SIZE - 1, y + 1);
-                    }
-                    if (!this.isEdge(map, col, row + 1)) {
-                        c.moveTo(x + 1, y + TILE_SIZE - 1);
-                        c.lineTo(x + TILE_SIZE - 1, y + TILE_SIZE - 1);
-                    }
-                    if (!this.isEdge(map, col - 1, row)) {
-                        c.moveTo(x + 1, y + 1);
-                        c.lineTo(x + 1, y + TILE_SIZE - 1);
-                    }
-                    if (!this.isEdge(map, col + 1, row)) {
-                        c.moveTo(x + TILE_SIZE - 1, y + 1);
-                        c.lineTo(x + TILE_SIZE - 1, y + TILE_SIZE - 1);
-                    }
-                    c.stroke();
-                }
-                else if (t === TileType.DOT) {
+                if (t === TileType.DOT) {
                     c.fillStyle = dotColor;
-                    c.fillRect(x + 3, y + 3, 2, 2);
+                    c.fillRect(col * TILE_SIZE + 3, row * TILE_SIZE + 3, 2, 2);
                 }
-                else if (t === TileType.ENERGIZER) {
-                    if (Math.floor(frame / 16) % 2 === 0) {
-                        c.fillStyle = dotColor;
-                        c.fillRect(x + 1, y + 1, 6, 6);
-                    }
-                }
-                else if (t === TileType.DOOR) {
-                    c.fillStyle = PALETTE.door;
-                    c.fillRect(x, y + 3, TILE_SIZE, 2);
+                else if (t === TileType.ENERGIZER && Math.floor(frame / 16) % 2 === 0) {
+                    // 8x8 circular disc filling the tile, blinking every 16 frames.
+                    c.fillStyle = dotColor;
+                    c.beginPath();
+                    c.arc(col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, TILE_SIZE / 2, 0, Math.PI * 2);
+                    c.fill();
                 }
             }
         }
     }
-    /** Neighbor used for wall-border suppression: walls/OOB connect, paths don't. */
-    isEdge(map, col, row) {
-        const t = map.tileAt(col, row);
-        return t === TileType.WALL || t === TileType.OUT_OF_BOUNDS;
+    /** Bake walls once per map instance; rebuilt only when the map is replaced. */
+    ensureMazeLayers(map) {
+        if (this.mazeLayer && this.mazeLayerFlash && this.mazeLayerSource === map)
+            return;
+        this.mazeLayer = this.buildMazeLayer(map, PALETTE.maze);
+        this.mazeLayerFlash = this.buildMazeLayer(map, '#ffffff');
+        this.mazeLayerSource = map;
+    }
+    /**
+     * Arcade double-line wall borders baked once into an offscreen layer.
+     * The wall-vs-open outline is traced into polylines running 4px inside
+     * the wall (src/rendering/wallOutlines.ts), stroked as a 6px blue band
+     * with round joins/caps and cut by a 2px black centerline: the two
+     * remaining 2px lines sit at insets 2/6 from the wall edge and every
+     * corner — convex, concave or tip — closes without gaps.
+     */
+    buildMazeLayer(map, wallColor) {
+        const layer = document.createElement('canvas');
+        layer.width = CANVAS_WIDTH;
+        layer.height = CANVAS_HEIGHT;
+        const c = layer.getContext('2d');
+        if (!c)
+            throw new Error('2D canvas unavailable');
+        c.imageSmoothingEnabled = false;
+        for (let row = 0; row < GRID_ROWS; row++) {
+            for (let col = 0; col < GRID_COLS; col++) {
+                if (map.tileAt(col, row) === TileType.DOOR) {
+                    c.fillStyle = PALETTE.door;
+                    c.fillRect(col * TILE_SIZE, row * TILE_SIZE + 3, TILE_SIZE, 2);
+                }
+            }
+        }
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+        for (const outline of traceWallBorders(map)) {
+            this.strokePolyline(c, outline, wallColor, TILE_SIZE - 2); // blue band
+            this.strokePolyline(c, outline, PALETTE.background, 2); // carve the gap
+        }
+        return layer;
+    }
+    strokePolyline(c, outline, color, width) {
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.beginPath();
+        c.moveTo(outline.pts[0].x, outline.pts[0].y);
+        for (let i = 1; i < outline.pts.length; i++) {
+            c.lineTo(outline.pts[i].x, outline.pts[i].y);
+        }
+        if (outline.closed)
+            c.closePath();
+        c.stroke();
     }
     // ─── Sprites ──────────────────────────────────────────────────────────────
     drawPacman(p) {
@@ -209,15 +241,15 @@ export class Renderer {
         c.font = '8px monospace';
         c.textAlign = 'left';
         c.fillStyle = PALETTE.hudText;
-        c.fillText('1UP', 4 * TILE_SIZE, 20);
-        c.fillText(String(state.score).padStart(6, '0'), 4 * TILE_SIZE, 28);
+        c.fillText('1UP', 4 * TILE_SIZE, HUD_LABEL_Y);
+        c.fillText(String(state.score).padStart(6, '0'), 4 * TILE_SIZE, HUD_VALUE_Y);
         c.textAlign = 'center';
-        c.fillText('HIGH SCORE', CANVAS_WIDTH / 2, 20);
-        c.fillText(String(state.highScore).padStart(6, '0'), CANVAS_WIDTH / 2, 28);
+        c.fillText('HIGH SCORE', CANVAS_WIDTH / 2, HUD_LABEL_Y);
+        c.fillText(String(state.highScore).padStart(6, '0'), CANVAS_WIDTH / 2, HUD_VALUE_Y);
         if (state.auto) {
             c.textAlign = 'right';
             c.fillStyle = PALETTE.pacman;
-            c.fillText(state.auto, CANVAS_WIDTH - 4, 20);
+            c.fillText(state.auto, CANVAS_WIDTH - 4, HUD_LABEL_Y);
         }
         // Lives (pac icons) bottom-left, level fruit bottom-right.
         for (let i = 0; i < state.lives - 1; i++) {

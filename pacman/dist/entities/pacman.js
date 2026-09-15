@@ -2,11 +2,13 @@
  * Pac-Man entity: input-driven steering with pre-turning, eating, and the
  * arcade death animation. All logic runs on the fixed 60Hz step.
  */
-import { SPEEDS, PACMAN_START_PX, PACMAN_START_DIR, DEATH_ANIM_FRAMES, } from '../constants/index.js';
+import { levelSpeeds, PACMAN_START_PX, PACMAN_START_DIR, DEATH_ANIM_FRAMES, } from '../constants/index.js';
 import { Entity } from './entity.js';
 export class Pacman extends Entity {
     /** Buffered desired direction (from the input queue). */
     desired = null;
+    /** Current level (drives the per-level speed profile). */
+    level = 1;
     /** Frames of eating slow-down left (spec B: -1 frame delay per dot). */
     eatSlowFrames = 0;
     /** Mouth animation phase (arcade-style 3-frame wedge). */
@@ -50,11 +52,12 @@ export class Pacman extends Entity {
             this.dyingFrames++;
             return;
         }
+        const s = levelSpeeds(this.level);
         this.speed = this.frightenedSlow
-            ? SPEEDS.pacmanFrightened
+            ? s.pacmanFrightened
             : this.eatSlowFrames > 0
-                ? SPEEDS.pacmanEating
-                : SPEEDS.pacmanNormal;
+                ? s.pacmanEating
+                : s.pacmanNormal;
         this.stopped = false;
         this.move(this.speed, this.ctx, () => this.desired);
         if (!this.stopped)
@@ -92,8 +95,9 @@ export class Pacman extends Entity {
     }
     /** Effective speed for rendering/tests (game also uses it for frightened). */
     get currentSpeed() {
+        const s = levelSpeeds(this.level);
         if (this.frightenedSlow)
-            return SPEEDS.pacmanFrightened;
-        return this.eatSlowFrames > 0 ? SPEEDS.pacmanEating : SPEEDS.pacmanNormal;
+            return s.pacmanFrightened;
+        return this.eatSlowFrames > 0 ? s.pacmanEating : s.pacmanNormal;
     }
 }

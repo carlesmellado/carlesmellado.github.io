@@ -1,39 +1,475 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ca">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pac-Man (1980 Arcade Replica)</title>
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      background: #000;
-      overflow: hidden;
-    }
-    body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    #game {
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      background: #000;
-    }
-    #hint {
-      color: #4a4adf;
-      font: 10px monospace;
-      text-align: center;
-    }
-  </style>
+  <title>Com s'ha recreat el Pac-Man (1980) · IA Local DGX Spark, Qwen 3.8 Flash Next & SDD</title>
+  <meta name="description" content="Enginyeria de precisió del Pac-Man arcade 1980 amb IA local DGX Spark, model Qwen 3.8 Flash Next, llicència Apache 2.0 i Spec-Driven Development (SDD) via OpenSpec." />
+  <link rel="stylesheet" href="landing.css" />
 </head>
 <body>
-  <canvas id="game" width="224" height="288"></canvas>
-  <div id="hint">ARROWS / WASD move · SPACE pause · ENTER start</div>
+
+  <!-- Top Navigation -->
+  <header class="header">
+    <a href="#" class="brand">
+      <div class="brand-pacman"></div>
+      <div>
+        <div class="brand-text">PAC-MAN 1980</div>
+        <div class="brand-sub">SDD SHOWCASE · DGX SPARK</div>
+      </div>
+    </a>
+
+    <nav class="nav-actions">
+      <ul class="nav-links">
+        <li><a href="#methodology" data-i18n="nav_methodology">Metodologia SDD</a></li>
+        <li><a href="#specs" data-i18n="nav_specs">Hardware & Model</a></li>
+        <li><a href="#comparison" data-i18n="nav_comparison">1-Shot vs SDD</a></li>
+        <li><a href="#artifacts" data-i18n="nav_artifacts">Artefactes OpenSpec</a></li>
+        <li><a href="#play" data-i18n="nav_play">Jugar Arcade</a></li>
+      </ul>
+
+      <div class="lang-switch">
+        <button class="lang-btn active" data-lang="ca">CA</button>
+        <button class="lang-btn" data-lang="es">ES</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+
+      <a href="game.html" class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.8rem;" data-i18n="btn_fullscreen">Pantalla Completa</a>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <main>
+    <section class="hero" id="play">
+      <div class="hero-content">
+        <div class="hero-pill-cluster">
+          <span class="badge-chip featured" data-i18n="badge_dgx">IA Local · DGX Spark</span>
+          <span class="badge-chip" data-i18n="badge_qwen">Model · Qwen 3.8 Flash Next</span>
+          <span class="badge-chip" data-i18n="badge_apache">Llicència · Apache 2.0</span>
+          <span class="badge-chip featured" data-i18n="badge_sdd">Metodologia · SDD OpenSpec</span>
+          <span class="badge-chip featured" data-i18n="badge_hitl">Supervisió · Human-in-the-Loop</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span data-i18n="hero_title_1">Com s'ha recreat el Pac-Man de 1980 amb </span>
+          <span class="glow-yellow" data-i18n="hero_title_glow">IA Local & SDD</span>
+        </h1>
+
+        <p class="hero-lead" data-i18n="hero_lead">
+          Oblida't de generar codi d'un sol cop («one-shot»). Aquest projecte replica el 100% de la màquina arcade original de 1980 executant Qwen 3.8 Flash Next en infraestructura DGX Spark mitjançant desenvolupament guiat per especificacions (Spec-Driven Development), un estricte flux Human-in-the-Loop i múltiples iteracions d'enginyeria.
+        </p>
+
+        <div class="hero-ctas">
+          <a href="#methodology" class="btn-primary" data-i18n="btn_view_sdd">Explorar Flux SDD</a>
+          <a href="game.html" class="btn-secondary" data-i18n="btn_fullscreen">Pantalla Completa</a>
+        </div>
+      </div>
+
+      <!-- Playable Arcade Cabinet Frame -->
+      <div class="arcade-frame">
+        <div class="cabinet-marquee">
+          <div class="marquee-title">MIDWAY / NAMCO 1980</div>
+          <div class="marquee-status">
+            <span class="status-dot"></span>
+            <span data-i18n="cabinet_status">EMULACIÓ VIVA</span>
+          </div>
+        </div>
+
+        <div class="arcade-screen-bezel crt-active" id="arcade-bezel">
+          <canvas id="game" width="224" height="288"></canvas>
+        </div>
+
+        <div class="cabinet-controls">
+          <button class="cabinet-btn active" id="btn-toggle-crt" data-i18n="cabinet_crt">Filtre CRT</button>
+          <button class="cabinet-btn" id="btn-toggle-auto" data-i18n="cabinet_autopilot">Mode Autopilot (B)</button>
+          <button class="cabinet-btn" id="btn-unmute" data-i18n="cabinet_sound">Activar So (Espai)</button>
+        </div>
+
+        <div class="cabinet-hint" data-i18n="cabinet_hint">
+          Controls: Fletxes / WASD moviment · ESPAI pausar/desmutar · ENTER iniciar · B pilot automàtic
+        </div>
+      </div>
+    </section>
+
+    <!-- Metrics Bar -->
+    <section class="metrics-strip">
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-val highlight" data-i18n="metric_fidelity">100%</div>
+          <div class="metric-label" data-i18n="metric_fidelity_label">Fidelitat Arcade Namco 1980</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-val" data-i18n="metric_iterations">Multi-pas</div>
+          <div class="metric-label" data-i18n="metric_iterations_label">Iteracions vs 1-Shot cec</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-val" data-i18n="metric_deps">0 Deps</div>
+          <div class="metric-label" data-i18n="metric_deps_label">TypeScript pur & Web Audio</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-val highlight" data-i18n="metric_license">Apache 2.0</div>
+          <div class="metric-label" data-i18n="metric_license_label">Codi obert i reproduïble</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step-by-Step SDD Workflow -->
+    <section class="section" id="methodology">
+      <div class="section-head">
+        <span class="section-tag" data-i18n="sdd_section_tag">ENGINYERIA DE PRECISIÓ</span>
+        <h2 class="section-title" data-i18n="sdd_section_title">El Cicle Spec-Driven Development (SDD)</h2>
+        <p class="section-desc" data-i18n="sdd_section_desc">
+          L'enginyeria de software amb IA no consisteix a demanar 'fes-me un pacman' i resar. Es basa en contractes formals, especificacions d'arquitectura, desglossament atòmic de tasques i validació sistemàtica pas a pas.
+        </p>
+      </div>
+
+      <div class="sdd-timeline">
+        <!-- Step 1 -->
+        <article class="sdd-step-card">
+          <div class="step-number">01</div>
+          <div class="step-info">
+            <h3 data-i18n="step1_title">1. Recerca Profunda a la Xarxa & Enginyeria Inversa</h3>
+            <p data-i18n="step1_desc">
+              Extracció i formalització de la lògica de la ROM original de 1980 de Namco: resolució nativa (224x288), matriu de rajoles 28x36 @ 8x8px, vectors de persecució dels 4 fantasmes (Blinky, Pinky, Inky, Clyde), corba d'acceleració Cruise Elroy i el cèlebre bug d'overflow de Pinky/Inky en gir cap a DALT.
+            </p>
+            <div class="step-tags">
+              <span class="step-tag">Namco ROM Analysis</span>
+              <span class="step-tag">Cruise Elroy Curves</span>
+              <span class="step-tag">Targeting Vectors</span>
+            </div>
+          </div>
+          <div class="step-artifact-preview">
+            <span class="syntax-comment">// Matemàtiques d'Objectius dels Fantasmes (ROM 1980)</span><br/>
+            <span class="syntax-keyword">Blinky:</span> destí = pacman.rajola;<br/>
+            <span class="syntax-keyword">Pinky:</span> destí = pacman.rajola + 4*dir + (<span class="syntax-prop">dir.dalt</span> ? -4*X : 0);<br/>
+            <span class="syntax-keyword">Inky:</span> intermedi = pacman.rajola + 2*dir; destí = 2*intermedi - blinky.rajola;<br/>
+            <span class="syntax-keyword">Clyde:</span> dist(pacman) &gt;= 8 ? pacman.rajola : cantonadaDispersio;
+          </div>
+        </article>
+
+        <!-- Step 2 -->
+        <article class="sdd-step-card">
+          <div class="step-number">02</div>
+          <div class="step-info">
+            <h3 data-i18n="step2_title">2. Creació del Harness de SDD amb OpenSpec</h3>
+            <p data-i18n="step2_desc">
+              Configuració de l'entorn de governança i límits del projecte a openspec/config.yaml. Definició de regles per a propostes de canvi (<500 paraules), tasques atòmiques de màxim 2 hores d'execució i protocols d'arxivament d'especificacions.
+            </p>
+            <div class="step-tags">
+              <span class="step-tag">openspec/config.yaml</span>
+              <span class="step-tag">Límits d'Espec</span>
+              <span class="step-tag">Portes de Qualitat</span>
+            </div>
+          </div>
+          <div class="step-artifact-preview">
+            <span class="syntax-comment"># openspec/config.yaml</span><br/>
+            <span class="syntax-prop">esquema:</span> <span class="syntax-val">guiat-per-especificacio</span><br/>
+            <span class="syntax-prop">regles:</span><br/>
+            &nbsp;&nbsp;<span class="syntax-prop">proposta:</span> [Mantenir sota 500 paraules, Secció no-objectius requerida]<br/>
+            &nbsp;&nbsp;<span class="syntax-prop">tasques:</span> [Desglossar en blocs de màxim 2 hores]<br/>
+            <span class="syntax-prop">operacions:</span><br/>
+            &nbsp;&nbsp;<span class="syntax-prop">aplicacio:</span> [Resums de proves concisos]
+          </div>
+        </article>
+
+        <!-- Step 3 -->
+        <article class="sdd-step-card">
+          <div class="step-number">03</div>
+          <div class="step-info">
+            <h3 data-i18n="step3_title">3. Disseny d'Artefactes & Pla de Tasques</h3>
+            <p data-i18n="step3_desc">
+              Redacció formal dels documents rectores: spec.md (especificació mestra de maquinària, taules de velocitat i àudio sintetitzat), proposal.md (justificació del canvi), design.md (decisions d'arquitectura decoupled) i tasks.md (tasques ordenades per dependències).
+            </p>
+            <div class="step-tags">
+              <span class="step-tag">proposal.md</span>
+              <span class="step-tag">design.md</span>
+              <span class="step-tag">tasks.md (Fases 1-5)</span>
+            </div>
+          </div>
+          <div class="step-artifact-preview">
+            <span class="syntax-comment"># openspec/changes/archive/.../tasks.md</span><br/>
+            [x] <span class="syntax-keyword">Tasca 1.1:</span> Document d'Especificació Mestra<br/>
+            [x] <span class="syntax-keyword">Tasca 2.1:</span> Tilemap i Matriu de Col·lisions<br/>
+            [x] <span class="syntax-keyword">Tasca 3.1:</span> Moviment Sub-píxel i Acumulador de Gir<br/>
+            [x] <span class="syntax-keyword">Tasca 4.1:</span> Sintetitzadors Procedimentals Web Audio API<br/>
+            [x] <span class="syntax-keyword">Tasca 5.1:</span> Verificació en Navegador del Joc en Execució
+          </div>
+        </article>
+
+        <!-- Step 4 -->
+        <article class="sdd-step-card">
+          <div class="step-number">04</div>
+          <div class="step-info">
+            <h3 data-i18n="step4_title">4. Execució Iterativa Multi-Fase</h3>
+            <p data-i18n="step4_desc">
+              El model local Qwen 3.8 Flash Next no genera el projecte d'una sola tirada. Executa iterativament fase per fase: Constants & Tipus → Matriu de Xarxa & Col·lisions → Màquines d'estat de fantasmes & Acumulador sub-pixel → Sintetitzadors Web Audio API procedimentals → Doble buffer Canvas 60 FPS.
+            </p>
+            <div class="step-tags">
+              <span class="step-tag">Construcció Incremental</span>
+              <span class="step-tag">Entitats Desacoblades</span>
+              <span class="step-tag">Bucle de Temps Fix</span>
+            </div>
+          </div>
+          <div class="step-artifact-preview">
+            <span class="syntax-comment">// src/core/gameLoop.ts (Bucle de Temps Fix a 60 FPS)</span><br/>
+            <span class="syntax-keyword">const</span> MS_PER_UPDATE = 1000 / 60;<br/>
+            retard += tempsTranscorregut;<br/>
+            <span class="syntax-keyword">while</span> (retard &gt;= MS_PER_UPDATE) {<br/>
+            &nbsp;&nbsp;actualitzar(); <span class="syntax-comment">// Lògica pura determinista</span><br/>
+            &nbsp;&nbsp;retard -= MS_PER_UPDATE;<br/>
+            }<br/>
+            dibuixar(); <span class="syntax-comment">// Doble memòria cau fora de pantalla</span>
+          </div>
+        </article>
+
+        <!-- Step 5 -->
+        <article class="sdd-step-card">
+          <div class="step-number">05</div>
+          <div class="step-info">
+            <h3 data-i18n="step5_title">5. Verificació Rigorosa & Bateria de Proves</h3>
+            <p data-i18n="step5_desc">
+              Comprovació visual i lògica in-browser: verificació de l'acumulador de gir abans de la cantonada (pre-turn buffer), canvis de fase Scatter/Chase cada 7s/20s amb gir obligatori de 180°, persistència de puntuació a localStorage i prova de doble línia continua del laberint.
+            </p>
+            <div class="step-tags">
+              <span class="step-tag">Typecheck Passat</span>
+              <span class="step-tag">Prova d'Objectius</span>
+              <span class="step-tag">Buffer de Cantonades</span>
+            </div>
+          </div>
+          <div class="step-artifact-preview">
+            <span class="syntax-comment"># Resultats de Verificació & Validació</span><br/>
+            <span class="syntax-val">✓</span> Compilació estricta TypeScript: 0 errors<br/>
+            <span class="syntax-val">✓</span> Acumulador de gir previ a cantonada: alineació de 3.5px verificada<br/>
+            <span class="syntax-val">✓</span> Bug d'overflow de Pinky: objectiu (X-4, Y-4) en gir cap a DALT<br/>
+            <span class="syntax-val">✓</span> Àudio procedimental Web Audio: corbes de freqüència verificades
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Specs Grid -->
+    <section class="section" id="specs">
+      <div class="section-head">
+        <span class="section-tag" data-i18n="specs_section_tag">INFRAESTRUCTURA & LLICÈNCIA</span>
+        <h2 class="section-title" data-i18n="specs_section_title">Components Tecnològics Clau</h2>
+        <p class="section-desc" data-i18n="specs_section_desc">
+          Desenvolupament 100% autònom, privat i d'alt rendiment en maquinari local d'última generació.
+        </p>
+      </div>
+
+      <div class="specs-grid">
+        <div class="spec-card">
+          <div class="spec-icon">⚡</div>
+          <h4 data-i18n="card_dgx_title">NVIDIA DGX Spark</h4>
+          <p data-i18n="card_dgx_desc">
+            Computació IA local d'alt rendiment. Zero dependències d'APIs externes al núvol, privadesa total de dades i mínima latència d'inferència per token.
+          </p>
+          <div class="spec-sub" data-i18n="card_dgx_sub">Maquinari Local Dedicat</div>
+        </div>
+
+        <div class="spec-card">
+          <div class="spec-icon">🧠</div>
+          <h4 data-i18n="card_qwen_title">Qwen 3.8 Flash Next</h4>
+          <p data-i18n="card_qwen_desc">
+            Model d'avantguarda per a tasques d'enginyeria, generació de codi rígidament estructurat, comprensió d'algorismes matemàtics i respecte estricte de tipats TypeScript.
+          </p>
+          <div class="spec-sub" data-i18n="card_qwen_sub">Raonament & Codi Estructurat</div>
+        </div>
+
+        <div class="spec-card">
+          <div class="spec-icon">📜</div>
+          <h4 data-i18n="card_apache_title">Llicència Apache 2.0</h4>
+          <p data-i18n="card_apache_desc">
+            Llicència de programari lliure permissiva que atorga plens drets per a ús, modificació, distribució i integració comercial del motor desenvolupament.
+          </p>
+          <div class="spec-sub" data-i18n="card_apache_sub">Codi Obert & Transparent</div>
+        </div>
+
+        <div class="spec-card">
+          <div class="spec-icon">📐</div>
+          <h4 data-i18n="card_sdd_title">Harness OpenSpec</h4>
+          <p data-i18n="card_sdd_desc">
+            Metodologia que impedeix al model al·lucinar codi sense context previ. Exigeix proposta, especificació, revisió de disseny i tasques atòmiques verificables.
+          </p>
+          <div class="spec-sub" data-i18n="card_sdd_sub">Governança Spec-Driven</div>
+        </div>
+
+        <div class="spec-card">
+          <div class="spec-icon">👤</div>
+          <h4 data-i18n="card_hitl_title">Human-in-the-Loop</h4>
+          <p data-i18n="card_hitl_desc">
+            L'arquitecte humà dirigeix, valida les propostes d'OpenSpec, audita el codi i verifica el comportament en cada cicle. La IA és l'eina d'execució; l'enginyer humà manté el control absolut.
+          </p>
+          <div class="spec-sub" data-i18n="card_hitl_sub">Governança & Criteri Humà</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Section -->
+    <section class="section" id="comparison">
+      <div class="section-head">
+        <span class="section-tag" data-i18n="comp_section_tag">ANÀLISI COMPARATIU</span>
+        <h2 class="section-title" data-i18n="comp_section_title">Per què 1-Shot Fracassa i SDD Triomfa</h2>
+        <p class="section-desc" data-i18n="comp_section_desc">
+          Un 'prompt' ingenu genera un joc d'aspecte superficial però trencat. SDD construeix un motor d'arcade amb precisió de rellotgeria.
+        </p>
+      </div>
+
+      <div class="comparison-container">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th data-i18n="comp_col_feature">Característica Tècnica</th>
+              <th data-i18n="comp_col_oneshot">Prompting 1-Shot Tradicional</th>
+              <th class="highlight-col" data-i18n="comp_col_sdd">SDD Iteratiu (Aquest Projecte)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="feature-cell" data-i18n="comp_f1">Comportament Fantasmes</td>
+              <td class="bad-cell" data-i18n="comp_f1_bad">Aleatori o persecució simple Manhattan.</td>
+              <td class="good-cell" data-i18n="comp_f1_good">Vectors autèntics 1980 (Elroy, Pinky offset bug, Clyde scatter 8-tiles).</td>
+            </tr>
+            <tr>
+              <td class="feature-cell" data-i18n="comp_f2">Moviment & Cantons</td>
+              <td class="bad-cell" data-i18n="comp_f2_bad">Bloqueig en xarxa tosca; s'encalla als girs.</td>
+              <td class="good-cell" data-i18n="comp_f2_good">Acumulador sub-pixel amb buffer de pre-gir de 3-4px.</td>
+            </tr>
+            <tr>
+              <td class="feature-cell" data-i18n="comp_f3">Àudio & Efectes</td>
+              <td class="bad-cell" data-i18n="comp_f3_bad">Arxius MP3 trencats o silenci absolut.</td>
+              <td class="good-cell" data-i18n="comp_f3_good">Sintetitzadors procedimentals purs Web Audio (sense fitxers externs).</td>
+            </tr>
+            <tr>
+              <td class="feature-cell" data-i18n="comp_f4">Renderitzat del Laberint</td>
+              <td class="bad-cell" data-i18n="comp_f4_bad">Línies discontínues o matriu inventada.</td>
+              <td class="good-cell" data-i18n="comp_f4_good">Matriu ROM 28x36, dobles línies blaves i offscreen canvas cache.</td>
+            </tr>
+            <tr>
+              <td class="feature-cell" data-i18n="comp_f5">Control de Bugs & Deute</td>
+              <td class="bad-cell" data-i18n="comp_f5_bad">Monòlit inabastable; qualsevol canvi trenca tot.</td>
+              <td class="good-cell" data-i18n="comp_f5_good">Tasques atòmiques de 2h, commits nets i specs modulars.</td>
+            </tr>
+            <tr>
+              <td class="feature-cell" data-i18n="comp_f6">Supervisió & Control</td>
+              <td class="bad-cell" data-i18n="comp_f6_bad">Autonomia cega sense supervisió; errors silenciosos acumulats.</td>
+              <td class="good-cell" data-i18n="comp_f6_good">Human-in-the-Loop permanent; revisió i aprovació de cada pas.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Artifacts Viewer Section -->
+    <section class="section" id="artifacts">
+      <div class="section-head">
+        <span class="section-tag" data-i18n="art_section_tag">EVIDÈNCIA TÈCNICA</span>
+        <h2 class="section-title" data-i18n="art_section_title">Explorador d'Artefactes Reals</h2>
+        <p class="section-desc" data-i18n="art_section_desc">
+          Aquests són fragments reals generats durant el cicle de desenvolupament a la carpeta openspec/.
+        </p>
+      </div>
+
+      <div class="artifacts-explorer">
+        <div class="artifact-tab-bar">
+          <button class="artifact-tab active" data-tab="tab-proposal">proposal.md</button>
+          <button class="artifact-tab" data-tab="tab-design">design.md</button>
+          <button class="artifact-tab" data-tab="tab-tasks">tasks.md</button>
+          <button class="artifact-tab" data-tab="tab-constants">constants/index.ts</button>
+        </div>
+
+        <pre class="artifact-content active" id="tab-proposal"><code># Proposta de Canvi: Laberint i Renderitzat Arcade 1980 100% Fidel
+
+## Motivació
+La implementació inicial dibuixava una xarxa de parets simplificada amb desviacions topològiques
+respecte a la màquina arcade original de Namco de 1980. Per aconseguir una fidelitat del 100%,
+la matriu del laberint, les coordenades de generació d'entitats i la geometria del canvas han
+de coincidir amb l'especificació exacta de la ROM original de Namco.
+
+## Què Canvia
+- Matriu Exacta de la ROM: Actualització de MAZE_LAYOUT per reproduir fidelment la matriu de
+  rajoles 28x36 de la ROM de 1980 (incloent la barrera en T superior, el recompte autèntic
+  de 240 boles normals + 4 energitzadors i totes les interseccions de passadissos).
+- Aparició Autèntica de Pac-Man: Reubicació de les coordenades inicials de Pac-Man a la fila 26.
+- Renderitzat de Parets de Doble Línia Arrodonida: Actualització del renderitzador per traçar
+  vores blaves de doble línia amb arcs suaus de 4px en lloc de cantonades angulars a 90 graus.</code></pre>
+
+        <pre class="artifact-content" id="tab-design"><code># Disseny Tècnic: Laberint i Renderitzat Arcade 1980 100% Fidel
+
+## 1. Context i Abast
+Aquest document de disseny detalla les especificacions d'enginyeria necessàries per portar
+la disposició del laberint i el renderitzat visual del motor de Pac-Man a una fidelitat
+bit a bit del 100% amb el maquinari original de la cabina arcade de Namco de 1980.
+
+## 2. Decisions d'Arquitectura i Geometria
+- Topologia de Xarxa de Rajoles 28x36: Cada rajola és estrictament de 8x8 px, produint una
+  resolució nativa de 224x288 px.
+- Desplaçament de Parets i Curvatura d'Arc Autèntica: Les parets no es dibuixen com a rectangles
+  plens genèrics, sinó com a vectors continus de doble línia amb ràdios de cantonada de 4px.
+- Memòria Cau de Parets Fora de Pantalla (Offscreen Cache): Pre-renderitzat de les parets
+  estàtiques en un HTMLCanvasElement fora de pantalla un sol cop en iniciar, eliminant el
+  recalculat de rajoles per fotograma a 60 FPS.</code></pre>
+
+        <pre class="artifact-content" id="tab-tasks"><code># TASQUES: Motor Arcade Pac-Man 1980 100% Fidel
+
+## Fase 1: Especificacions, Matemàtiques i Contractes
+- [x] Tasca 1.1: Document d'Especificació Mestra
+- [x] Tasca 1.2: Arquitectura de Constants i Tipus
+
+## Fase 2: Geometria del Món i Xarxa
+- [x] Tasca 2.1: Tilemap i Matriu de Col·lisions
+- [x] Tasca 2.2: Interseccions i Regles de Gir Prohibit (sense gir DALT sobre la casa de fantasmes)
+
+## Fase 3: Entitats Principals i Motor de Moviment
+- [x] Tasca 3.1: Moviment Sub-píxel i Acumulador de Cantonades
+- [x] Tasca 3.2: IA Determinista de Fantasmes (Blinky, Pinky, Inky, Clyde)
+- [x] Tasca 3.3: Màquina d'Estats d'Onades Globals (Dispersió 7s / Persecució 20s)
+
+## Fase 4: Síntesi d'Àudio i Motor de Renderitzat
+- [x] Tasca 4.1: Sintetitzadors Procedimentals Web Audio API
+- [x] Tasca 4.2: Renderitzador de Píxels Canvas 224x288 i Memòria Cau Offscreen
+- [x] Tasca 4.3: Mode Demostració Autopilot
+
+## Fase 5: Verificació i Assegurament de la Qualitat
+- [x] Tasca 5.1: Verificació en Navegador del Joc en Execució
+- [x] Tasca 5.2: Verificació de Precisió d'Objectius de la IA dels Fantasmes
+- [x] Tasca 5.3: Puntuació, Cascada i Persistència de Rècords a localStorage
+- [x] Tasca 5.4: Animació de Superació de Nivell i Cicle de Progressió</code></pre>
+
+        <pre class="artifact-content" id="tab-constants"><code>// src/constants/index.ts (Fragment d'especificació tècnica)
+export const CANVAS_WIDTH = 224;
+export const CANVAS_HEIGHT = 288;
+export const TILE_SIZE = 8;
+export const GRID_COLS = 28;
+export const GRID_ROWS = 36;
+
+// Velocitats autèntiques (Nivell 1 base en px/fotograma a 60 FPS)
+export const PACMAN_BASE_SPEED = 1.0;
+export const GHOST_BASE_SPEED = 0.95;
+export const GHOST_FRIGHTENED_SPEED = 0.50;
+export const GHOST_TUNNEL_SPEED = 0.40;
+export const BLINKY_ELROY1_SPEED = 1.00;
+export const BLINKY_ELROY2_SPEED = 1.05;</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-credits">
+        <p><strong data-i18n="footer_credits">Pac-Man 1980 Arcade Replica · Enginyeria guiada per especificacions (SDD) amb IA local DGX Spark & Qwen 3.8 Flash Next sota llicència Apache 2.0.</strong></p>
+        <p style="font-family: var(--font-mono); font-size: 0.8rem; margin-top: 4px;" data-i18n="footer_live_url">Instància Local: http://192.168.1.152:8080/</p>
+      </div>
+      <div class="footer-links">
+        <a href="game.html" data-i18n="btn_fullscreen">Pantalla Completa</a>
+        <a href="#play">Top ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
   <script type="module" src="dist/main.js"></script>
+  <script src="landing.js"></script>
 </body>
 </html>

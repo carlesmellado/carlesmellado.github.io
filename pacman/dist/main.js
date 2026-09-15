@@ -16,7 +16,12 @@ function main() {
         throw new Error('#game canvas not found');
     // Integer-size scaling with letterboxing on black (spec A).
     const fit = () => {
-        const scale = Math.max(1, Math.min(Math.floor(window.innerWidth / CANVAS_WIDTH), Math.floor(window.innerHeight / CANVAS_HEIGHT)));
+        const parent = canvas.parentElement;
+        const isDedicated = parent && parent !== document.body;
+        const availWidth = isDedicated ? parent.clientWidth : window.innerWidth;
+        const availHeight = isDedicated ? (parent.clientHeight > 50 ? parent.clientHeight : CANVAS_HEIGHT * 2) : window.innerHeight;
+        const maxScale = isDedicated ? 3 : 8;
+        const scale = Math.max(1, Math.min(maxScale, Math.floor(availWidth / CANVAS_WIDTH) || 1, Math.floor(availHeight / CANVAS_HEIGHT) || 1));
         canvas.style.width = `${CANVAS_WIDTH * scale}px`;
         canvas.style.height = `${CANVAS_HEIGHT * scale}px`;
     };
