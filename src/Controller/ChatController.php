@@ -112,9 +112,15 @@ class ChatController extends AbstractController
                 @apache_setenv('no-gzip', '1');
             }
             @ini_set('zlib.output_compression', '0');
+            @ini_set('output_buffering', '0');
             while (ob_get_level() > 0) {
                 @ob_end_flush();
             }
+            ob_implicit_flush(true);
+
+            // Kickstart FastCGI/Apache buffer flush before streaming tokens
+            echo ':' . str_repeat(' ', 2048) . "\n\n";
+            @flush();
 
             $emit = static function (string $event, array $data): void {
                 echo 'event: ' . $event . "\n";
