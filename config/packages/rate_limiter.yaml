@@ -1,0 +1,10 @@
+framework:
+    rate_limiter:
+        chat_api:
+            policy: 'sliding_window'
+            limit: 15
+            interval: '1 minute'
+        chat_token:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 minute'

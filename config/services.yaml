@@ -1,0 +1,33 @@
+parameters:
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Kernel.php'
+
+    App\Service\SqliteVectorStore:
+        arguments:
+            $dbPath: '%kernel.project_dir%/var/rag.sqlite'
+            $vecExtensionPath: '%env(default::SQLITE_VEC_PATH)%'
+
+    App\Service\HtmlCorpusExtractor:
+        arguments:
+            $publicDir: '%kernel.project_dir%/public'
+
+    App\Service\AiClientService:
+        arguments:
+            $apiBaseUrl: '%env(AI_BASE_URL)%'
+            $apiKey: '%env(AI_API_KEY)%'
+            $chatModel: '%env(AI_CHAT_MODEL)%'
+            $embeddingModel: '%env(AI_EMBEDDING_MODEL)%'
+
+    App\Controller\ChatController:
+        arguments:
+            $appSecret: '%env(APP_SECRET)%'
+            $chatApiLimiter: '@limiter.chat_api'
+            $chatTokenLimiter: '@limiter.chat_token'

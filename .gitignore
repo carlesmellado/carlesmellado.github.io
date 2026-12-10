@@ -1,3 +1,9 @@
 node_modules/
 .DS_Store
 Thumbs.db
+vendor/
+.env.local
+.env.*.local
+var/cache/
+var/log/
+var/rag.sqlite

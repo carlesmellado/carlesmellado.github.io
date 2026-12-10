@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="ca">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carles Mellado — AI Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #070b14;
+            --surface: rgba(15, 23, 42, 0.72);
+            --surface-pill: rgba(30, 41, 59, 0.55);
+            --surface-hover: rgba(51, 65, 85, 0.5);
+            --border: rgba(148, 163, 184, 0.14);
+            --border-focus: rgba(59, 130, 246, 0.55);
+            --text: #f8fafc;
+            --text-soft: #cbd5e1;
+            --text-muted: #64748b;
+            --accent: #3b82f6;
+            --accent-cyan: #22d3ee;
+            --font-display: 'Outfit', sans-serif;
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'Fira Code', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+
+        /* Hi-tech subtle ambient backdrop */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(60% 45% at 50% 0%, rgba(59, 130, 246, 0.12), transparent 70%),
+                radial-gradient(35% 35% at 80% 85%, rgba(34, 211, 238, 0.06), transparent 70%);
+        }
+
+        .ambient-grid {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: radial-gradient(ellipse at 50% 40%, black 20%, transparent 75%);
+            -webkit-mask-image: radial-gradient(ellipse at 50% 40%, black 20%, transparent 75%);
+        }
+
+        /* Full-viewport app shell */
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Ultra-clean minimal top bar */
+        .topbar {
+            height: 60px;
+            padding: 0 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .brand img {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid rgba(59, 130, 246, 0.5);
+        }
+
+        .brand-name {
+            font-family: var(--font-display);
+            font-weight: 600;
+            font-size: 0.98rem;
+            letter-spacing: -0.01em;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .ghost-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            font-family: var(--font-sans);
+            font-size: 0.82rem;
+            font-weight: 500;
+            padding: 0.42rem 0.8rem;
+            border-radius: 999px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .ghost-btn:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .ghost-btn.active {
+            color: var(--accent-cyan);
+            background: rgba(34, 211, 238, 0.08);
+            border-color: rgba(34, 211, 238, 0.25);
+        }
+
+        /* Main Stage */
+        .stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 1.25rem;
+        }
+
+        .app-shell:not(.has-messages) .stage {
+            justify-content: space-evenly;
+            align-items: center;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+
+        .app-shell.has-messages .welcome-screen {
+            display: none;
+        }
+
+        .app-shell.has-messages .rag-universe {
+            position: fixed;
+            top: 76px;
+            right: 1.5rem;
+            z-index: 30;
+            transform: scale(0.26);
+            transform-origin: top right;
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .app-shell.has-messages .rag-universe:hover {
+            transform: scale(1);
+            background: radial-gradient(circle, rgba(7, 11, 20, 0.94) 48%, rgba(7, 11, 20, 0.55) 75%, transparent 100%);
+        }
+
+        @media (max-width: 1120px) {
+            .app-shell.has-messages .rag-universe {
+                display: none;
+            }
+        }
+
+        /* Empty / Welcome State (Google-style centered) */
+        .welcome-screen {
+            flex: 0 0 auto;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding-bottom: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        /* RAG 3D Sphere Constellation around Avatar */
+        .rag-universe {
+            position: relative;
+            flex: 0 0 auto;
+            width: clamp(230px, 34vh, 320px);
+            height: clamp(230px, 34vh, 320px);
+            margin: 0;
+            display: grid;
+            place-items: center;
+        }
+
+        .universe-glow {
+            position: absolute;
+            width: clamp(220px, 34vh, 320px);
+            height: clamp(220px, 34vh, 320px);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.22) 0%, rgba(34, 211, 238, 0.08) 46%, transparent 72%);
+            filter: blur(20px);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .universe-core {
+            position: relative;
+            z-index: 4;
+            width: clamp(78px, 11vh, 104px);
+            height: clamp(78px, 11vh, 104px);
+            border-radius: 50%;
+            overflow: hidden;
+            border: 1px solid rgba(59, 130, 246, 0.24);
+            box-shadow: 0 0 36px rgba(59, 130, 246, 0.18);
+        }
+
+        .universe-core::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            box-shadow: inset 0 0 18px 4px rgba(7, 11, 20, 0.65);
+            pointer-events: none;
+        }
+
+        .universe-core img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+            background: #070b14;
+            filter: brightness(0.78) saturate(0.72) contrast(0.95);
+            opacity: 0.9;
+        }
+
+        .universe-orbit {
+            position: absolute;
+            inset: 0;
+        }
+
+        .sphere-item {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            will-change: transform, opacity;
+        }
+
+        .sphere-item a {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            color: #93c5fd;
+            text-decoration: none;
+            transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+        }
+
+        .sphere-item.accent a {
+            color: var(--accent-cyan);
+        }
+
+        .sphere-item.soft a {
+            color: #94a3b8;
+        }
+
+        .sphere-item a svg {
+            width: 26px;
+            height: 26px;
+            filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.35));
+        }
+
+        .sphere-item.accent a svg {
+            filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.45));
+        }
+
+        .sphere-item a:hover {
+            color: #ffffff;
+            background: rgba(37, 99, 235, 0.32);
+            box-shadow: 0 0 22px rgba(34, 211, 238, 0.45);
+        }
+
+        .sphere-item a::after {
+            content: attr(data-label);
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%) translateY(4px);
+            background: rgba(2, 6, 23, 0.94);
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            color: #f8fafc;
+            font-family: var(--font-sans);
+            font-size: 0.72rem;
+            font-weight: 500;
+            white-space: nowrap;
+            padding: 0.28rem 0.6rem;
+            border-radius: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.16s ease, transform 0.16s ease;
+        }
+
+        .sphere-item a:hover::after {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .sphere-ambient {
+            color: #94a3b8;
+            pointer-events: none;
+        }
+
+        .welcome-title {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 4.5vw, 3rem);
+            font-weight: 600;
+            letter-spacing: -0.035em;
+            line-height: 1.12;
+            background: linear-gradient(180deg, #ffffff 20%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.65rem;
+        }
+
+        .welcome-sub {
+            color: var(--text-muted);
+            font-size: 1rem;
+            max-width: 46ch;
+            margin-bottom: 0;
+            font-weight: 400;
+        }
+
+        /* Thread Area (when active) */
+        .thread {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem 0 2rem;
+            flex-direction: column;
+            gap: 1.75rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, 0.2) transparent;
+        }
+
+        .app-shell.has-messages .thread {
+            display: flex;
+        }
+
+        .thread::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .thread::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.2);
+            border-radius: 999px;
+        }
+
+        .turn {
+            display: flex;
+            flex-direction: column;
+            animation: rise 0.24s ease-out;
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .typing-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            color: var(--text-muted);
+            font-size: 0.92rem;
+        }
+
+        .typing-dots {
+            display: inline-flex;
+            gap: 3px;
+        }
+
+        .typing-dots span {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            animation: blinkDot 1.2s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes blinkDot {
+
+            0%,
+            80%,
+            100% {
+                opacity: 0.2;
+                transform: scale(0.8);
+            }
+
+            40% {
+                opacity: 1;
+                transform: scale(1.15);
+            }
+        }
+
+        .turn.user {
+            align-items: flex-end;
+        }
+
+        .user-pill {
+            background: var(--surface-pill);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.72rem 1.15rem;
+            border-radius: 22px;
+            border-bottom-right-radius: 6px;
+            max-width: 78%;
+            font-size: 0.96rem;
+            line-height: 1.5;
+        }
+
+        .turn.assistant {
+            align-items: flex-start;
+        }
+
+        .assistant-row {
+            display: flex;
+            gap: 0.95rem;
+            align-items: flex-start;
+            width: 100%;
+        }
+
+        .ai-glyph {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 0.15rem;
+            display: grid;
+            place-items: center;
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            color: #60a5fa;
+        }
+
+        .assistant-body {
+            flex: 1;
+            min-width: 0;
+            color: var(--text-soft);
+            font-size: 0.98rem;
+            line-height: 1.68;
+        }
+
+        .assistant-body strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .assistant-body ul {
+            margin: 0.65rem 0 0.25rem 1.25rem;
+        }
+
+        .assistant-body li {
+            margin-bottom: 0.3rem;
+        }
+
+        .sources {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 0.85rem;
+        }
+
+        .source-link {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: #93c5fd;
+            background: rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.22);
+            padding: 0.22rem 0.6rem;
+            border-radius: 999px;
+            text-decoration: none;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .source-link:hover {
+            background: rgba(59, 130, 246, 0.18);
+            border-color: rgba(59, 130, 246, 0.45);
+        }
+
+        /* Optional Inspector (hidden by default for clean Google feel) */
+        .trace-block {
+            display: none;
+            margin-top: 0.85rem;
+            padding: 0.75rem 0.95rem;
+            border-radius: 12px;
+            background: rgba(2, 6, 23, 0.75);
+            border: 1px solid var(--border);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            overflow-x: auto;
+        }
+
+        body.show-inspector .trace-block {
+            display: block;
+        }
+
+        .trace-head {
+            display: flex;
+            justify-content: space-between;
+            color: var(--accent-cyan);
+            margin-bottom: 0.35rem;
+        }
+
+        /* Tool Card (Clean, minimal) */
+        .tool-widget {
+            margin-top: 0.9rem;
+            padding: 1rem;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(59, 130, 246, 0.28);
+            display: grid;
+            gap: 0.6rem;
+            max-width: 440px;
+        }
+
+        .tool-widget-title {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: #93c5fd;
+            letter-spacing: 0.02em;
+        }
+
+        .tool-widget input,
+        .tool-widget textarea {
+            width: 100%;
+            background: rgba(2, 6, 23, 0.55);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.55rem 0.75rem;
+            color: var(--text);
+            font-family: var(--font-sans);
+            font-size: 0.86rem;
+            outline: none;
+        }
+
+        .tool-widget input:focus,
+        .tool-widget textarea:focus {
+            border-color: var(--border-focus);
+        }
+
+        .tool-submit {
+            justify-self: start;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 0.48rem 1rem;
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .tool-submit:hover {
+            background: #2563eb;
+        }
+
+        .assistant-body a.inline-link {
+            color: #60a5fa;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            transition: color 0.15s ease;
+        }
+
+        .assistant-body a.inline-link:hover {
+            color: #93c5fd;
+        }
+
+        /* Dock / Composer (Google-style pill) */
+        .composer-dock {
+            flex-shrink: 0;
+            padding: 0.5rem 0 1.4rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .app-shell:not(.has-messages) .composer-dock {
+            width: 100%;
+            padding: 0;
+        }
+
+        .search-pill {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 0.45rem 0.5rem 0.45rem 1.35rem;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-pill:focus-within {
+            border-color: var(--border-focus);
+            box-shadow: 0 14px 44px rgba(59, 130, 246, 0.14);
+        }
+
+        .search-pill input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: var(--font-sans);
+            font-size: 0.98rem;
+            outline: none;
+            min-width: 0;
+        }
+
+        .search-pill input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .pill-send {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: var(--text);
+            color: var(--bg);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.15s, background-color 0.2s;
+        }
+
+        .pill-send:hover {
+            background: #e2e8f0;
+            transform: scale(1.04);
+        }
+
+        /* Suggestion chips */
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .app-shell.has-messages .suggestions {
+            display: none;
+        }
+
+        .chip {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            color: var(--text-soft);
+            font-size: 0.82rem;
+            padding: 0.45rem 0.95rem;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chip:hover {
+            background: var(--surface-hover);
+            border-color: rgba(148, 163, 184, 0.35);
+            color: #fff;
+        }
+
+        .micro-footer {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* Slide-over Quick Index Drawer */
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.65);
+            backdrop-filter: blur(6px);
+            z-index: 40;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+        }
+
+        .drawer-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 100dvh;
+            width: min(380px, 92vw);
+            background: #0b1222;
+            border-left: 1px solid var(--border);
+            z-index: 50;
+            padding: 1.5rem;
+            transform: translateX(100%);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            overflow-y: auto;
+        }
+
+        .drawer.open {
+            transform: translateX(0);
+        }
+
+        .drawer-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .drawer-head h2 {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+
+        .drawer-card {
+            padding: 1rem;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+        }
+
+        .drawer-card .eyebrow {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: #60a5fa;
+            text-transform: uppercase;
+            margin-bottom: 0.35rem;
+            display: block;
+        }
+
+        .drawer-card h3 {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .drawer-card p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .drawer-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 0.65rem;
+        }
+
+        .drawer-links a {
+            font-size: 0.78rem;
+            color: var(--text-soft);
+            text-decoration: none;
+            padding: 0.3rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+        }
+
+        .drawer-links a:hover {
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        /* Media Thumbnails Strip (Polaroid marc blanc fidel al disseny original) */
+        .media-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+            gap: 0.85rem;
+            margin-top: 1rem;
+            padding: 0.35rem 0.15rem;
+        }
+
+        .thumb-card {
+            position: relative;
+            background: #ffffff;
+            padding: 6px 6px 10px 6px;
+            border-radius: 4px;
+            border: none;
+            box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            color: #1e293b;
+            transform: rotate(var(--rot, 0deg));
+            transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .thumb-card:hover {
+            transform: translateY(-6px) scale(1.05) rotate(0deg);
+            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(59, 130, 246, 0.22);
+            z-index: 5;
+        }
+
+        .thumb-card img {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            border-radius: 2px;
+            background: #cbd5e1;
+            display: block;
+        }
+
+        .thumb-caption {
+            font-family: var(--font-display);
+            margin-top: 7px;
+            text-align: center;
+            color: #1e293b;
+            font-size: 0.72rem;
+            font-weight: 600;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 0 2px;
+        }
+
+        /* Minimalist Lightbox */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(2, 6, 23, 0.88);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .lightbox.open {
+            display: flex;
+        }
+
+        .lightbox-inner {
+            position: relative;
+            max-width: min(920px, 94vw);
+            max-height: 88dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .lightbox-inner img {
+            max-width: 100%;
+            max-height: 78dvh;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+            object-fit: contain;
+        }
+
+        .lightbox-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            color: var(--text-soft);
+            font-size: 0.86rem;
+        }
+
+        @media (max-width: 640px) {
+            .topbar {
+                padding: 0 1rem;
+            }
+
+            .hide-mobile {
+                display: none;
+            }
+
+            .user-pill {
+                max-width: 88%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="ambient-bg"></div>
+    <div class="ambient-grid"></div>
+
+    <div class="app-shell" id="appShell">
+        <header class="topbar">
+            <a href="#" class="brand" id="resetBrand">
+                <img src="assets/img/perfil-carles.png" alt="Carles Mellado">
+                <span class="brand-name">Carles Mellado</span>
+            </a>
+
+            <div class="topbar-actions">
+                <button type="button" class="ghost-btn" id="openDrawer">Índex</button>
+                <a href="classic.html" class="ghost-btn hide-mobile">Web clàssica</a>
+                <button type="button" class="ghost-btn" id="toggleInspector" title="Mostra les traces tècniques de RAG">
+                    <span>Inspector</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="stage">
+            <!-- Esfera 3D RAG -->
+            <div class="rag-universe" id="ragUniverse" aria-label="Explora el meu univers RAG">
+                <div class="universe-glow" aria-hidden="true"></div>
+                <div class="universe-core">
+                    <img src="assets/img/perfil-carles.png" alt="Carles Mellado">
+                </div>
+                <div class="universe-orbit" id="universeOrbit"></div>
+            </div>
+
+            <!-- Estat inicial net 100% pantalla -->
+            <section class="welcome-screen">
+                <h1 class="welcome-title">Hola, soc en Carles!</h1>
+                <p class="welcome-sub">Explora el meu portafoli amb IA i RAG: pregunta'm sobre projectes,
+                    &lt;VoraData/&gt; o aficions.</p>
+            </section>
+
+            <!-- Fil de conversa -->
+            <section class="thread" id="thread"></section>
+
+            <!-- Barra d'entrada flotant -->
+            <div class="composer-dock">
+                <form class="search-pill" id="chatForm">
+                    <input type="text" id="chatInput" placeholder="Pregunta qualsevol cosa sobre el portafoli..."
+                        autocomplete="off">
+                    <button type="submit" class="pill-send" aria-label="Enviar">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14" />
+                            <path d="m12 5 7 7-7 7" />
+                        </svg>
+                    </button>
+                </form>
+
+                <div class="suggestions">
+                    <button type="button" class="chip" data-query="Què feu a VoraData?">Què feu a VoraData?</button>
+                    <button type="button" class="chip" data-query="Explica'm el perfil tècnic d'en Carles">Perfil
+                        tècnic</button>
+                    <button type="button" class="chip" data-query="Quines aficions té fora del codi?">Fora del
+                        codi</button>
+                    <button type="button" class="chip" data-query="Quina és la seva faceta docent?">Perfil
+                        docent</button>
+                </div>
+
+                <div class="micro-footer">Estàs interactuant amb un sistema d'IA (EU AI Act). Les respostes poden
+                    contenir imprecisions; verifica les fonts citades.</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Drawer lateral per a l'índex clàssic sense embrutar la pantalla principal -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="drawer" id="drawer" aria-hidden="true">
+        <div class="drawer-head">
+            <h2>Índex ràpid</h2>
+            <button type="button" class="ghost-btn" id="closeDrawer">Tancar</button>
+        </div>
+
+        <div class="drawer-card">
+            <span class="eyebrow">Perfil</span>
+            <h3>Informàtic · Girona</h3>
+            <p>Desenvolupament, optimització de sistemes i coordinació TIC.</p>
+        </div>
+
+        <div class="drawer-card">
+            <span class="eyebrow">Soci Fundador</span>
+            <h3>&lt;VoraData/&gt;</h3>
+            <p>IA i codi a mida per a la indústria: automatització i gestors avançats.</p>
+            <div class="drawer-links">
+                <a href="https://www.voradata.cat" target="_blank" rel="noopener noreferrer">voradata.cat ↗</a>
+            </div>
+        </div>
+
+        <div class="drawer-card">
+            <span class="eyebrow">Aficions</span>
+            <h3>Fora de la pantalla</h3>
+            <div class="drawer-links">
+                <a href="aficions/dues-rodes/">Dues Rodes</a>
+                <a href="aficions/viatges/">Viatges</a>
+                <a href="aficions/drons/">Drons</a>
+                <a href="aficions/cuinar/">Cuinar</a>
+                <a href="aficions/girona/">Girona</a>
+            </div>
+        </div>
+
+        <div class="drawer-card">
+            <span class="eyebrow">Arquitectura</span>
+            <h3>Com funciona aquest portafoli?</h3>
+            <p>
+                <strong>1. Font única:</strong> La web clàssica HTML i el perfil docent s'indexen amb <code>portfolio:ingest</code>.<br>
+                <strong>2. RAG SQLite:</strong> Cerca híbrida (vectors + paraules clau) sobre els fragments reals.<br>
+                <strong>3. Streaming SSE:</strong> Respostes en temps real amb inferència pròpia via VoraData.<br>
+                <strong>4. Seguretat:</strong> Tokens efímers, <em>rate limit</em> i zero claus al navegador.
+            </p>
+            <div class="drawer-links">
+                <a href="#" id="askArchitecture">Pregunta-m'ho al xat</a>
+            </div>
+        </div>
+
+        <div class="drawer-card">
+            <span class="eyebrow">Xarxes</span>
+            <div class="drawer-links">
+                <a href="https://github.com/carlesmellado" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a href="https://linkedin.com/in/carles-mellado-bosch-56979298/" target="_blank"
+                    rel="noopener noreferrer">LinkedIn</a>
+                <a href="https://cmelladobosch.github.io/" target="_blank" rel="noopener noreferrer">Docent</a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Lightbox per ampliar thumbs -->
+    <div class="lightbox" id="lightbox" aria-hidden="true">
+        <div class="lightbox-inner">
+            <img id="lightboxImg" src="" alt="">
+            <div class="lightbox-bar">
+                <span id="lightboxCap"></span>
+                <button type="button" class="ghost-btn" id="closeLightbox">Tancar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const appShell = document.getElementById('appShell');
+        const thread = document.getElementById('thread');
+        const chatForm = document.getElementById('chatForm');
+        const chatInput = document.getElementById('chatInput');
+        const toggleInspector = document.getElementById('toggleInspector');
+        const resetBrand = document.getElementById('resetBrand');
+        const drawer = document.getElementById('drawer');
+        const drawerBackdrop = document.getElementById('drawerBackdrop');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const lightboxCap = document.getElementById('lightboxCap');
+
+        let voriToken = null;
+        const chatHistory = [];
+        const shownThumbSrcs = new Set();
+        let isBusy = false;
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderSafeMarkdown(md) {
+            const safe = escapeHtml(md);
+            const lines = safe.split(/\r?\n/);
+            const out = [];
+            let inList = false;
+
+            for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (/^[-*]\s+/.test(line)) {
+                    if (!inList) {
+                        out.push('<ul>');
+                        inList = true;
+                    }
+                    out.push('<li>' + formatInline(line.replace(/^[-*]\s+/, '')) + '</li>');
+                } else {
+                    if (inList) {
+                        out.push('</ul>');
+                        inList = false;
+                    }
+                    if (line === '') {
+                        out.push('<br>');
+                    } else {
+                        out.push('<p>' + formatInline(line) + '</p>');
+                    }
+                }
+            }
+            if (inList) out.push('</ul>');
+            return out.join('');
+        }
+
+        function formatInline(text) {
+            const links = [];
+            let out = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+                const idx = links.push(`<a class="inline-link" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`) - 1;
+                return `\x00L${idx}\x00`;
+            });
+
+            out = out
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+            out = out.replace(/(^|[\s>(])((?:https?:\/\/|www\.)[^\s<)]+)/g, (full, prefix, rawUrl) => {
+                const cleanUrl = rawUrl.replace(/[.,;:!?]+$/, '');
+                const trailing = rawUrl.slice(cleanUrl.length);
+                const href = cleanUrl.startsWith('http') ? cleanUrl : `https://${cleanUrl}`;
+                return `${prefix}<a class="inline-link" href="${href}" target="_blank" rel="noopener noreferrer">${cleanUrl}</a>${trailing}`;
+            });
+
+            return out.replace(/\x00L(\d+)\x00/g, (_, idx) => links[Number(idx)] || '');
+        }
+
+        async function ensureToken(forceRefresh = false) {
+            if (voriToken && !forceRefresh) return voriToken;
+            const res = await fetch('/api/chat/token');
+            if (!res.ok) throw new Error('No s\'ha pogut obtenir el token de sessió.');
+            const data = await res.json();
+            voriToken = data.token;
+            return voriToken;
+        }
+
+        function openLightbox(src, title) {
+            lightboxImg.src = src;
+            lightboxImg.alt = title;
+            lightboxCap.textContent = title;
+            lightbox.classList.add('open');
+            lightbox.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove('open');
+            lightbox.setAttribute('aria-hidden', 'true');
+            lightboxImg.src = '';
+        }
+
+        function addUserTurn(text) {
+            appShell.classList.add('has-messages');
+            const div = document.createElement('div');
+            div.className = 'turn user';
+            div.innerHTML = `<div class="user-pill"></div>`;
+            div.querySelector('.user-pill').textContent = text;
+            thread.appendChild(div);
+            thread.scrollTop = thread.scrollHeight;
+        }
+
+        function addLoadingTurn() {
+            const div = document.createElement('div');
+            div.className = 'turn assistant';
+            div.innerHTML = `
+                <div class="assistant-row">
+                    <div class="ai-glyph" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                    </div>
+                    <div class="assistant-body">
+                        <span class="typing-status">
+                            <span>Cercant al portafoli</span>
+                            <span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                        </span>
+                    </div>
+                </div>
+            `;
+            thread.appendChild(div);
+            thread.scrollTop = thread.scrollHeight;
+            return div;
+        }
+
+        function addAssistantTurn(data, userMessage = '') {
+            const div = document.createElement('div');
+            div.className = 'turn assistant';
+
+            const sourcesHtml = (data.sources || [])
+                .map(s => {
+                    const url = escapeHtml(s.url || '#');
+                    const label = escapeHtml(s.label || url);
+                    const ext = url.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : '';
+                    return `<a href="${url}" class="source-link" ${ext}>${label}</a>`;
+                })
+                .join('');
+
+            const rots = ['-1.8deg', '1.4deg', '-1.1deg', '1.8deg', '-1.5deg'];
+            const asksForPhotos = /\b(fotos?|imatges?|ensenya|mostra|galeria)\b/i.test(userMessage);
+            const rawThumbs = Array.isArray(data.thumbs) ? data.thumbs : [];
+            const visibleThumbs = asksForPhotos
+                ? rawThumbs
+                : rawThumbs.filter(t => !shownThumbSrcs.has(t.src));
+            visibleThumbs.forEach(t => shownThumbSrcs.add(t.src));
+
+            const thumbsHtml = visibleThumbs.length ? `
+                <div class="media-strip">
+                    ${visibleThumbs.map((t, i) => `
+                        <button type="button" class="thumb-card" style="--rot: ${rots[i % rots.length]}" data-src="${escapeHtml(t.src)}" data-title="${escapeHtml(t.title)}">
+                            <img src="${escapeHtml(t.src)}" alt="${escapeHtml(t.title)}" loading="lazy">
+                            <span class="thumb-caption">${escapeHtml(t.title)}</span>
+                        </button>
+                    `).join('')}
+                </div>
+            ` : '';
+
+            const traceHtml = data.trace ? `
+                <div class="trace-block">
+                    <div class="trace-head">
+                        <span>RAG TRACE (${escapeHtml(data.trace.vector_engine || 'sqlite')}) · Fragments recuperats i similitud</span>
+                        <span>${Number(data.trace.latency_ms || 0)} ms</span>
+                    </div>
+                    <pre>${escapeHtml(JSON.stringify(data.trace, null, 2))}</pre>
+                </div>
+            ` : '';
+
+            div.innerHTML = `
+                <div class="assistant-row">
+                    <div class="ai-glyph" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                    </div>
+                    <div class="assistant-body">
+                        ${renderSafeMarkdown(data.answer || '')}
+                        ${thumbsHtml}
+                        ${sourcesHtml ? `<div class="sources">${sourcesHtml}</div>` : ''}
+                        ${traceHtml}
+                    </div>
+                </div>
+            `;
+
+            div.querySelectorAll('.thumb-card').forEach(btn => {
+                btn.addEventListener('click', () => openLightbox(btn.dataset.src, btn.dataset.title));
+            });
+
+            thread.appendChild(div);
+            thread.scrollTop = thread.scrollHeight;
+        }
+
+        function createStreamingTurn() {
+            const div = document.createElement('div');
+            div.className = 'turn assistant';
+            div.innerHTML = `
+                <div class="assistant-row">
+                    <div class="ai-glyph" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                    </div>
+                    <div class="assistant-body">
+                        <div class="stream-text">
+                            <span class="typing-status">
+                                <span>Cercant al portafoli</span>
+                                <span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                            </span>
+                        </div>
+                        <div class="stream-extras"></div>
+                    </div>
+                </div>
+            `;
+            thread.appendChild(div);
+            thread.scrollTop = thread.scrollHeight;
+            return {
+                root: div,
+                textEl: div.querySelector('.stream-text'),
+                extrasEl: div.querySelector('.stream-extras'),
+            };
+        }
+
+        function finalizeStreamExtras(extrasEl, meta, userMessage) {
+            const sourcesHtml = (meta.sources || [])
+                .map(s => {
+                    const url = escapeHtml(s.url || '#');
+                    const label = escapeHtml(s.label || url);
+                    const ext = url.startsWith('http') ? 'target="_blank" rel="noopener noreferrer"' : '';
+                    return `<a href="${url}" class="source-link" ${ext}>${label}</a>`;
+                })
+                .join('');
+
+            const rots = ['-1.8deg', '1.4deg', '-1.1deg', '1.8deg', '-1.5deg'];
+            const asksForPhotos = /\b(fotos?|imatges?|ensenya|mostra|galeria)\b/i.test(userMessage);
+            const rawThumbs = Array.isArray(meta.thumbs) ? meta.thumbs : [];
+            const visibleThumbs = asksForPhotos
+                ? rawThumbs
+                : rawThumbs.filter(t => !shownThumbSrcs.has(t.src));
+            visibleThumbs.forEach(t => shownThumbSrcs.add(t.src));
+
+            const thumbsHtml = visibleThumbs.length ? `
+                <div class="media-strip">
+                    ${visibleThumbs.map((t, i) => `
+                        <button type="button" class="thumb-card" style="--rot: ${rots[i % rots.length]}" data-src="${escapeHtml(t.src)}" data-title="${escapeHtml(t.title)}">
+                            <img src="${escapeHtml(t.src)}" alt="${escapeHtml(t.title)}" loading="lazy">
+                            <span class="thumb-caption">${escapeHtml(t.title)}</span>
+                        </button>
+                    `).join('')}
+                </div>
+            ` : '';
+
+            const traceHtml = meta.trace ? `
+                <div class="trace-block">
+                    <div class="trace-head">
+                        <span>RAG TRACE (${escapeHtml(meta.trace.vector_engine || 'sqlite')}) · Fragments recuperats i similitud</span>
+                        <span>${Number(meta.trace.latency_ms || 0)} ms</span>
+                    </div>
+                    <pre>${escapeHtml(JSON.stringify(meta.trace, null, 2))}</pre>
+                </div>
+            ` : '';
+
+            extrasEl.innerHTML = `${thumbsHtml}${sourcesHtml ? `<div class="sources">${sourcesHtml}</div>` : ''}${traceHtml}`;
+            extrasEl.querySelectorAll('.thumb-card').forEach(btn => {
+                btn.addEventListener('click', () => openLightbox(btn.dataset.src, btn.dataset.title));
+            });
+            thread.scrollTop = thread.scrollHeight;
+        }
+
+        async function streamChatRequest(message, onEvent, retried = false) {
+            const token = await ensureToken(retried);
+            const res = await fetch('/api/chat/stream', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Vori-Token': token
+                },
+                body: JSON.stringify({
+                    message,
+                    history: chatHistory.slice(-6)
+                })
+            });
+
+            if (res.status === 403 && !retried) {
+                return streamChatRequest(message, onEvent, true);
+            }
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || `Error ${res.status}`);
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+
+                let sepIdx;
+                while ((sepIdx = buffer.indexOf('\n\n')) !== -1) {
+                    const block = buffer.slice(0, sepIdx);
+                    buffer = buffer.slice(sepIdx + 2);
+                    let eventName = 'message';
+                    let dataLine = '';
+                    for (const line of block.split('\n')) {
+                        if (line.startsWith('event:')) eventName = line.slice(6).trim();
+                        else if (line.startsWith('data:')) dataLine += line.slice(5).trim();
+                    }
+                    if (dataLine) {
+                        try {
+                            onEvent(eventName, JSON.parse(dataLine));
+                        } catch { }
+                    }
+                }
+            }
+        }
+
+        async function processInput(raw) {
+            const text = raw.trim();
+            if (!text || isBusy) return;
+
+            isBusy = true;
+            addUserTurn(text);
+            const turn = createStreamingTurn();
+            let fullAnswer = '';
+            let meta = {};
+
+            try {
+                await streamChatRequest(text, (event, payload) => {
+                    if (event === 'meta') {
+                        meta = payload;
+                    } else if (event === 'delta') {
+                        fullAnswer += payload.text || '';
+                        turn.textEl.innerHTML = renderSafeMarkdown(fullAnswer);
+                        thread.scrollTop = thread.scrollHeight;
+                    } else if (event === 'done') {
+                        if (meta.trace) meta.trace.latency_ms = payload.latency_ms;
+                        if (!fullAnswer.trim()) {
+                            fullAnswer = 'Aquí tens la informació recuperada del portafoli:';
+                            turn.textEl.innerHTML = renderSafeMarkdown(fullAnswer);
+                        }
+                        finalizeStreamExtras(turn.extrasEl, meta, text);
+                    } else if (event === 'error') {
+                        throw new Error(payload.error || 'Error en streaming');
+                    }
+                });
+
+                chatHistory.push({ role: 'user', content: text });
+                chatHistory.push({ role: 'assistant', content: fullAnswer });
+            } catch (err) {
+                turn.root.remove();
+                addAssistantTurn({
+                    answer: err.message || 'No s\'ha pogut connectar amb el servei d\'IA.',
+                    sources: [],
+                    thumbs: []
+                }, text);
+            } finally {
+                isBusy = false;
+            }
+        }
+
+        document.querySelectorAll('.chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                processInput(chip.dataset.query || chip.textContent);
+            });
+        });
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = chatInput.value;
+            chatInput.value = '';
+            processInput(val);
+        });
+
+        toggleInspector.addEventListener('click', () => {
+            document.body.classList.toggle('show-inspector');
+            toggleInspector.classList.toggle('active');
+        });
+
+        resetBrand.addEventListener('click', (e) => {
+            e.preventDefault();
+            thread.innerHTML = '';
+            chatHistory.length = 0;
+            shownThumbSrcs.clear();
+            appShell.classList.remove('has-messages');
+        });
+
+        function setDrawer(open) {
+            drawer.classList.toggle('open', open);
+            drawerBackdrop.classList.toggle('open', open);
+            drawer.setAttribute('aria-hidden', String(!open));
+        }
+
+        document.getElementById('openDrawer').addEventListener('click', () => setDrawer(true));
+        document.getElementById('closeDrawer').addEventListener('click', () => setDrawer(false));
+        drawerBackdrop.addEventListener('click', () => setDrawer(false));
+        document.getElementById('askArchitecture').addEventListener('click', (e) => {
+            e.preventDefault();
+            setDrawer(false);
+            processInput('Com funciona tècnicament aquest portafoli i què mostra l\'Inspector?');
+        });
+
+        document.getElementById('closeLightbox').addEventListener('click', closeLightbox);
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) closeLightbox();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && lightbox.classList.contains('open')) closeLightbox();
+        });
+
+        function getNodeIcon(node) {
+            const key = `${node.topic} ${node.source_url}`.toLowerCase();
+            if (key.includes('voradata')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M9 2v2M15 20v2M9 20v2M2 15h2M2 9h2M20 15h2M20 9h2"/></svg>';
+            }
+            if (key.includes('drons')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="10" width="4" height="4" rx="1"/><path d="M14 10l3-3m-10 3l-3-3m10 7l3 3m-10-3l-3 3"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="6" cy="18" r="2"/></svg>';
+            }
+            if (key.includes('dues-rodes')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg>';
+            }
+            if (key.includes('viatges')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.6L3 8l6 4-3.5 3.5L3 15l-1 1 4 2 2 4 1-1-1.5-2.5L12 15l4 6 1.2-.7c.4-.2.7-.6.6-1.1z"/></svg>';
+            }
+            if (key.includes('cuinar')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>';
+            }
+            if (key.includes('girona')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+            }
+            if (key.includes('docent') || key.includes('professor') || key.includes('cmelladobosch')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a2 2 0 0 0-.019-3.838L12.83 4.34a2 2 0 0 0-1.66 0L2.6 7.08a2 2 0 0 0 0 3.832l8.57 3.698a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>';
+            }
+            if (key.includes('contact')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
+            }
+            if (key.includes('about') || key.includes('perfil')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+            }
+            if (key.includes('hobbies') || key.includes('aficions') && !key.includes('dues-rodes') && !key.includes('drons') && !key.includes('viatges') && !key.includes('cuinar') && !key.includes('girona') && !key.includes('molt-mes')) {
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+            }
+            return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+        }
+
+        function getPromptForNode(node) {
+            const key = `${node.topic || ''} ${node.source_url || ''} ${node.title || ''}`.toLowerCase();
+            if (key.includes('voradata')) return 'Què feu a VoraData?';
+            if (key.includes('drons')) return 'Explica\'m la teva afició pels drons i ensenya\'m fotos';
+            if (key.includes('dues-rodes')) return 'Quines rutes fas en moto i bicicleta? Ensenya\'m fotos';
+            if (key.includes('viatges')) return 'Quins viatges destaques? Ensenya\'m fotos';
+            if (key.includes('cuinar')) return 'Què t\'agrada cuinar? Ensenya\'m fotos';
+            if (key.includes('girona')) return 'Què representa Girona per a tu?';
+            if (key.includes('molt-mes')) return 'Quines altres aficions o curiositats tens?';
+            if (key.includes('docent') || key.includes('professor') || key.includes('cmelladobosch')) return 'Explica\'m la teva faceta docent';
+            if (key.includes('github') || key.includes('linkedin') || key.includes('contact')) return 'Com puc contactar amb tu i veure les teves xarxes?';
+            if (key.includes('pacman')) return 'Què hi ha publicat sobre el teu perfil tècnic i projectes?';
+            if (key.includes('about') || key.includes('perfil') || key.includes('sistemes')) return 'Explica\'m el teu perfil tècnic i trajectòria';
+            if (key.includes('hobbies') || key.includes('aficions')) return 'Quines aficions tens fora del codi?';
+            return `Explica'm què consta sobre: ${node.title || 'el teu portafoli'}`;
+        }
+
+        async function loadRagUniverse() {
+            const orbit = document.getElementById('universeOrbit');
+            const universeEl = document.getElementById('ragUniverse');
+            if (!orbit) return;
+
+            let ragNodes = [];
+            try {
+                const res = await fetch('/api/chat/universe');
+                if (res.ok) {
+                    const data = await res.json();
+                    ragNodes = Array.isArray(data.nodes) ? data.nodes : [];
+                }
+            } catch {}
+
+            // Build ~36 clickable nodes on the 3D Fibonacci sphere (real RAG nodes + digitalized tech/portfolio links)
+            const extraLinks = [
+                { source_url: 'https://www.voradata.cat', title: 'VoraData · Web oficial', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>' },
+                { source_url: 'https://github.com/carlesmellado', title: 'GitHub · Carles Mellado', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>' },
+                { source_url: 'https://linkedin.com/in/carles-mellado-bosch-56979298/', title: 'LinkedIn · Carles Mellado', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' },
+                { source_url: 'https://cmelladobosch.github.io/', title: 'Docència · FP i Innovació', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>' },
+                { source_url: 'classic.html#voradata', title: 'IA i Codi a mida · VoraData', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>' },
+                { source_url: 'classic.html#about', title: 'Sistemes i Coordinació TIC', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>' },
+                { source_url: 'classic.html#contact', title: 'Seguretat i Contacte', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' },
+                { source_url: 'pacman/', title: 'Pacman · Projecte JS/TS', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/></svg>' }
+            ];
+
+            const items = [];
+            const targetCount = 36;
+            const pool = [
+                ...ragNodes.map((n, idx) => ({ node: n, svg: getNodeIcon(n), tone: idx % 3 === 0 ? 'accent' : '' })),
+                ...extraLinks.map((e, idx) => ({ node: { source_url: e.source_url, title: e.title }, svg: e.svg, tone: idx % 2 === 0 ? 'soft' : '' }))
+            ];
+            for (let i = 0; i < targetCount; i++) {
+                const src = pool[i % pool.length];
+                items.push({
+                    node: src.node,
+                    svg: src.svg,
+                    tone: i >= pool.length ? 'soft' : src.tone,
+                    isPrimary: i < ragNodes.length
+                });
+            }
+
+            orbit.innerHTML = items.map((item, idx) => {
+                const n = item.node;
+                const toneClass = item.tone ? ' ' + item.tone : '';
+                return `
+                    <div class="sphere-item${toneClass}">
+                        <a href="#" data-node-idx="${idx}" data-label="${escapeHtml(n.title)}" aria-label="${escapeHtml(n.title)}">
+                            ${item.svg}
+                        </a>
+                    </div>
+                `;
+            }).join('');
+
+            orbit.querySelectorAll('.sphere-item a').forEach((link) => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const idx = Number(link.dataset.nodeIdx);
+                    const item = items[idx];
+                    if (item) {
+                        processInput(getPromptForNode(item.node));
+                    }
+                });
+            });
+
+            const els = Array.from(orbit.querySelectorAll('.sphere-item'));
+            const count = els.length;
+            const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+            const basePoints = els.map((_, i) => {
+                const y = 1 - (i / Math.max(1, count - 1)) * 2;
+                const r = Math.sqrt(Math.max(0, 1 - y * y));
+                const theta = goldenAngle * i;
+                return {
+                    x: Math.cos(theta) * r,
+                    y: y,
+                    z: Math.sin(theta) * r,
+                    isPrimary: items[i].isPrimary,
+                };
+            });
+
+            let paused = false;
+            let yaw = 0;
+            let pitch = 0.22;
+            let lastTs = null;
+
+            if (universeEl) {
+                universeEl.addEventListener('mouseenter', () => { paused = true; });
+                universeEl.addEventListener('mouseleave', () => { paused = false; lastTs = null; });
+            }
+
+            function tickSphere(ts) {
+                if (lastTs === null) lastTs = ts;
+                const dt = Math.min(0.05, (ts - lastTs) / 1000);
+                lastTs = ts;
+
+                const radius = universeEl
+                    ? Math.min(universeEl.clientWidth, universeEl.clientHeight) * 0.44
+                    : 132;
+
+                if (!paused) {
+                    yaw += dt * 0.28;
+                    pitch = 0.22 + Math.sin(yaw * 0.4) * 0.1;
+                }
+
+                const cosY = Math.cos(yaw);
+                const sinY = Math.sin(yaw);
+                const cosX = Math.cos(pitch);
+                const sinX = Math.sin(pitch);
+
+                for (let i = 0; i < count; i++) {
+                    const p = basePoints[i];
+                    // Rotate around Y then X
+                    const x1 = p.x * cosY - p.z * sinY;
+                    const z1 = p.z * cosY + p.x * sinY;
+                    const y2 = p.y * cosX - z1 * sinX;
+                    const z2 = z1 * cosX + p.y * sinX;
+
+                    // True 3D perspective + depth factor in [0..1]
+                    const persp = 2.8 / (2.8 - z2 * 0.65);
+                    const depth = (z2 + 1) / 2;
+                    const scale = (0.56 + depth * 0.66).toFixed(3);
+                    const opacity = p.isPrimary
+                        ? (0.26 + depth * 0.74).toFixed(2)
+                        : (0.14 + depth * 0.50).toFixed(2);
+                    const zIndex = z2 >= 0 ? 6 : 1;
+
+                    const px = (x1 * radius * persp).toFixed(1);
+                    const py = (y2 * radius * persp).toFixed(1);
+
+                    const el = els[i];
+                    el.style.transform = `translate(calc(-50% + ${px}px), calc(-50% + ${py}px)) scale(${scale})`;
+                    el.style.opacity = opacity;
+                    el.style.zIndex = String(zIndex);
+                }
+
+                requestAnimationFrame(tickSphere);
+            }
+
+            requestAnimationFrame(tickSphere);
+        }
+
+        loadRagUniverse();
+    </script>
+</body>
+
+</html>
