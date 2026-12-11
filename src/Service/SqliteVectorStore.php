@@ -229,7 +229,7 @@ class SqliteVectorStore implements VectorStoreInterface
                     } elseif (str_contains($title, $tok)) {
                         $boost += 0.16;
                     } elseif (str_contains($content, $tok)) {
-                        $boost += 0.08;
+                        $boost += mb_strlen($tok) >= 6 ? 0.14 : 0.08;
                     }
                 }
 

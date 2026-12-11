@@ -193,7 +193,7 @@ class ChatController extends AbstractController
         try {
             $searchQuery = $this->buildSearchQuery($message, $history);
             $queryVec = $this->aiClient->embed($searchQuery);
-            $matches = $this->vectorStore->search($queryVec, 4, $searchQuery);
+            $matches = $this->vectorStore->search($queryVec, 6, $searchQuery);
         } catch (\Throwable) {
             return new JsonResponse(
                 ['error' => 'El servei d\'IA no està disponible ara mateix.'],
@@ -207,7 +207,7 @@ class ChatController extends AbstractController
         $seenSources = [];
         $seenThumbs = [];
         $wantsMedia = (bool) preg_match('/\b(fotos?|imatges?|galeria|polaroid)\b/iu', $message);
-        $thumbThreshold = $wantsMedia ? 0.35 : 0.48;
+        $thumbThreshold = $wantsMedia ? 0.42 : 0.56;
 
         foreach ($matches as $m) {
             $contextBlocks[] = sprintf(
@@ -242,7 +242,7 @@ class ChatController extends AbstractController
             'thumbs' => $thumbs,
             'sources' => $sources,
             'traceChunks' => array_map(
-                static fn (array $m): array => ['id' => $m['id'], 'source' => $m['source_url'], 'score' => $m['score']],
+                static fn(array $m): array => ['id' => $m['id'], 'source' => $m['source_url'], 'score' => $m['score']],
                 $matches
             ),
         ];
@@ -304,7 +304,8 @@ class ChatController extends AbstractController
      */
     private function buildSearchQuery(string $message, array $history): string
     {
-        if (mb_strlen($message) >= 60 || $history === []) {
+        $isFollowUp = (bool) preg_match('/^(i\s+|per\s+tant|segur|més|explica|fotos?|imatges?|què\s+més|i\s+de\s+)/iu', trim($message));
+        if (!$isFollowUp || mb_strlen($message) >= 45 || $history === []) {
             return $message;
         }
 
@@ -327,7 +328,7 @@ class ChatController extends AbstractController
             : '(Cap fragment rellevant recuperat del corpus.)';
 
         return <<<PROMPT
-Ets en Carles Mellado (informàtic de Girona, soci fundador de <VoraData/> i docent) responent directament al visitant del teu portafoli.
+Ets en Carles Mellado (informàtic de Girona, soci fundador de <VoraData/> i docent a l'Institut Montilivi) responent directament al visitant del teu portafoli.
 
 REGLES ESTRICTES:
 1. Parla SEMPRE en primera persona ("jo", "tinc", "m'agrada", "el meu projecte", "a VoraData fem..."). Mai en tercera persona ("en Carles", "li agrada", "al portafoli consta que té...").

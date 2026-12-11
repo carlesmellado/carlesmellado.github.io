@@ -153,8 +153,9 @@ class HtmlCorpusExtractor
             }
         });
 
-        // Fallback for hobby pages that populate #gallery-container via renderGallery(arr, "../../assets/img/.../")
-        if ($thumbs === [] && preg_match('/renderGallery\s*\(\s*\w+\s*,\s*["\'](?:\.\.\/)+(assets\/img\/[^"\']+)["\']/', $html, $m)) {
+        // Only attach generic folder thumbs to hobby text chunks if image captions aren't indexed individually
+        $hasCaptions = $this->captionsPath !== null && is_file($this->captionsPath);
+        if (!$hasCaptions && $thumbs === [] && preg_match('/renderGallery\s*\(\s*\w+\s*,\s*["\'](?:\.\.\/)+(assets\/img\/[^"\']+)["\']/', $html, $m)) {
             $relDir = rtrim($m[1], '/') . '/';
             $absDir = $this->publicDir . '/' . $relDir;
             if (is_dir($absDir)) {
