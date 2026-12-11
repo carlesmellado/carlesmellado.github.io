@@ -14,6 +14,7 @@ class HtmlCorpusExtractor
     public function __construct(
         private readonly string $publicDir,
         private readonly HttpClientInterface $httpClient,
+        private readonly ?string $captionsPath = null,
     ) {
     }
 
@@ -46,6 +47,43 @@ class HtmlCorpusExtractor
 
         foreach ($externalUrls as $url) {
             $chunks = array_merge($chunks, $this->extractExternalUrl($url));
+        }
+
+        if ($this->captionsPath !== null && is_file($this->captionsPath)) {
+            $chunks = array_merge($chunks, $this->extractImageCaptions($this->captionsPath));
+        }
+
+        return $chunks;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function extractImageCaptions(string $captionsPath): array
+    {
+        $data = json_decode((string) file_get_contents($captionsPath), true);
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $chunks = [];
+        foreach ($data as $relPath => $meta) {
+            if (!is_array($meta) || empty($meta['caption'])) {
+                continue;
+            }
+            $title = (string) ($meta['title'] ?? basename((string) $relPath));
+            $topic = (string) ($meta['topic'] ?? '');
+            $sourceUrl = (string) ($meta['source_url'] ?? 'classic.html#hobbies');
+            $caption = (string) $meta['caption'];
+
+            $chunks[] = $this->makeChunk(
+                'img-' . substr(sha1((string) $relPath), 0, 12),
+                $sourceUrl,
+                trim($topic . ' ' . $title),
+                'Foto: ' . $title,
+                sprintf('Fotografia (%s - %s): %s', $topic, $title, $caption),
+                [['src' => (string) $relPath, 'title' => $title]]
+            );
         }
 
         return $chunks;

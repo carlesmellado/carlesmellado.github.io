@@ -1,0 +1,28 @@
+name: Deploy VersioIA to VPS
+
+on:
+  push:
+    branches:
+      - VersioIA
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            set -e
+            cd /var/www/carlesmellado
+            git fetch origin VersioIA
+            git reset --hard origin/VersioIA
+            composer install --no-dev --optimize-autoloader --no-interaction
+            php bin/console cache:clear --env=prod --no-warmup
+            php bin/console cache:warmup --env=prod
+            php bin/console portfolio:ingest

@@ -1,0 +1,16 @@
+{
+    "assets/img/cuinar/ArrosBacallà.jpeg": {
+        "hash": "e780b9fc1e5e38fe9c3f9739cbb28f9b7560d03bdbad50aa877acaa0ea592a1a",
+        "topic": "cuinar gastronomia",
+        "source_url": "aficions/cuinar/",
+        "title": "Arros Bacallà",
+        "caption": "Es mostra un arrossat de color fosc servit en una paella metàl·lica amb anses vermelles. El plat està decorat amb trossos de bacallà blanc disposats en forma de cercle sobre el gra."
+    },
+    "assets/img/cuinar/ArrosNegre.jpeg": {
+        "hash": "ab2cbdce692c68798f75d23b2167356915dff74cb5404710365d7a5d930f7c85",
+        "topic": "cuinar gastronomia",
+        "source_url": "aficions/cuinar/",
+        "title": "Arros Negre",
+        "caption": "Es veu un arros negre servit en una paella negra, amb l'arròs de color fosc i brillant. A la superfície hi ha diversos gambons rosats distribuïts de manera irregular."
+    }
+}

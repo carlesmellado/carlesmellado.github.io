@@ -205,6 +205,7 @@ class ChatController extends AbstractController
         $sources = [];
         $thumbs = [];
         $seenSources = [];
+        $seenThumbs = [];
         $wantsMedia = (bool) preg_match('/\b(fotos?|imatges?|galeria|polaroid)\b/iu', $message);
         $thumbThreshold = $wantsMedia ? 0.35 : 0.48;
 
@@ -222,8 +223,16 @@ class ChatController extends AbstractController
                 $sources[] = ['label' => $m['source_url'], 'url' => $m['source_url']];
             }
 
-            if ($thumbs === [] && $m['score'] >= $thumbThreshold && $m['thumbs'] !== []) {
-                $thumbs = array_slice($m['thumbs'], 0, 5);
+            if ($m['score'] >= $thumbThreshold && $m['thumbs'] !== []) {
+                foreach ($m['thumbs'] as $t) {
+                    if (count($thumbs) >= 5) {
+                        break;
+                    }
+                    if (!isset($seenThumbs[$t['src']])) {
+                        $seenThumbs[$t['src']] = true;
+                        $thumbs[] = $t;
+                    }
+                }
             }
         }
 

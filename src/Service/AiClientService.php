@@ -125,4 +125,89 @@ class AiClientService
             }
         }
     }
+
+    /**
+     * Generates a concise Catalan description of a portfolio image using the Vision model.
+     */
+    public function describeImage(string $imagePath, string $topicHint, string $titleHint): string
+    {
+        $dataUri = $this->encodeImageAsDataUri($imagePath);
+        $url = rtrim($this->apiBaseUrl, '/') . '/chat/completions';
+
+        $prompt = sprintf(
+            'Descriu en català, en 2 frases curtes i objectives, què es veu en aquesta fotografia del meu portafoli (secció "%s", títol orientatiu "%s"). No inventis dades que no es vegin ni contradiguis el títol.',
+            $topicHint,
+            $titleHint
+        );
+
+        $response = $this->httpClient->request('POST', $url, [
+            'headers' => [
+                'Authorization' => 'Bearer ' . $this->apiKey,
+                'Content-Type' => 'application/json',
+            ],
+            'json' => [
+                'model' => $this->chatModel,
+                'messages' => [
+                    [
+                        'role' => 'user',
+                        'content' => [
+                            ['type' => 'text', 'text' => $prompt],
+                            ['type' => 'image_url', 'image_url' => ['url' => $dataUri]],
+                        ],
+                    ],
+                ],
+                'max_tokens' => 180,
+                'temperature' => 0.2,
+                'chat_template_kwargs' => ['enable_thinking' => false],
+            ],
+            'timeout' => 45,
+        ]);
+
+        $data = $response->toArray();
+        return trim((string) ($data['choices'][0]['message']['content'] ?? ''));
+    }
+
+    private function encodeImageAsDataUri(string $imagePath): string
+    {
+        $raw = file_get_contents($imagePath);
+        if ($raw === false) {
+            throw new \RuntimeException('No s\'ha pogut llegir la imatge: ' . $imagePath);
+        }
+
+        if (extension_loaded('gd')) {
+            $img = @imagecreatefromstring($raw);
+            if ($img !== false) {
+                $w = imagesx($img);
+                $h = imagesy($img);
+                $maxDim = 1024;
+                if ($w > $maxDim || $h > $maxDim) {
+                    $scale = min($maxDim / $w, $maxDim / $h);
+                    $nw = max(1, (int) round($w * $scale));
+                    $nh = max(1, (int) round($h * $scale));
+                    $resized = imagecreatetruecolor($nw, $nh);
+                    if ($resized !== false) {
+                        imagecopyresampled($resized, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                        ob_start();
+                        imagejpeg($resized, null, 82);
+                        $jpeg = ob_get_clean();
+                        imagedestroy($resized);
+                        imagedestroy($img);
+                        if (is_string($jpeg) && $jpeg !== '') {
+                            return 'data:image/jpeg;base64,' . base64_encode($jpeg);
+                        }
+                    }
+                }
+                imagedestroy($img);
+            }
+        }
+
+        $ext = strtolower(pathinfo($imagePath, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'image/jpeg',
+        };
+
+        return 'data:' . $mime . ';base64,' . base64_encode($raw);
+    }
 }

@@ -18,6 +18,12 @@ services:
     App\Service\HtmlCorpusExtractor:
         arguments:
             $publicDir: '%kernel.project_dir%/public'
+            $captionsPath: '%kernel.project_dir%/data/media_captions.json'
+
+    App\Command\DescribeImagesCommand:
+        arguments:
+            $publicDir: '%kernel.project_dir%/public'
+            $captionsPath: '%kernel.project_dir%/data/media_captions.json'
 
     App\Service\AiClientService:
         arguments:
