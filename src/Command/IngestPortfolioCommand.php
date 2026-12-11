@@ -20,6 +20,7 @@ class IngestPortfolioCommand extends Command
 {
     private const EXTERNAL_URLS = [
         'https://cmelladobosch.github.io/',
+        'https://www.voradata.cat/',
     ];
 
     public function __construct(

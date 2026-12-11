@@ -212,11 +212,14 @@ class HtmlCorpusExtractor
         $parts = $this->splitText($fullText, 1200, 150);
         $chunks = [];
         $baseId = 'ext-' . substr(sha1($url), 0, 10);
+        $topic = str_contains($url, 'voradata')
+            ? 'voradata agencia ia sobirana projectes'
+            : 'professor docent ensenyament';
         foreach ($parts as $i => $part) {
             $chunks[] = $this->makeChunk(
                 $baseId . '-' . $i,
                 $url,
-                'professor docent ensenyament',
+                $topic,
                 $pageTitle,
                 $part,
                 []
