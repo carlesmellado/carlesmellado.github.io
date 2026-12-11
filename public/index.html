@@ -68,6 +68,19 @@
             -webkit-mask-image: radial-gradient(ellipse at 50% 40%, black 20%, transparent 75%);
         }
 
+        .ambient-dots {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image: radial-gradient(circle, rgba(96, 165, 250, 0.55) 1.2px, transparent 1.2px);
+            background-size: 24px 24px;
+            opacity: var(--dots-op, 0);
+            transition: opacity 0.35s ease;
+            mask-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 40%), black 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+            -webkit-mask-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 40%), black 0%, rgba(0, 0, 0, 0.45) 45%, transparent 100%);
+        }
+
         /* Full-viewport app shell */
         .app-shell {
             position: relative;
@@ -940,6 +953,7 @@
 
     <div class="ambient-bg"></div>
     <div class="ambient-grid"></div>
+    <div class="ambient-dots" aria-hidden="true"></div>
 
     <div class="app-shell" id="appShell">
         <header class="topbar">
@@ -1687,6 +1701,17 @@
         }
 
         loadRagUniverse();
+
+        document.addEventListener('pointermove', (e) => {
+            const root = document.documentElement.style;
+            root.setProperty('--mx', e.clientX + 'px');
+            root.setProperty('--my', e.clientY + 'px');
+            root.setProperty('--dots-op', '1');
+        }, { passive: true });
+
+        document.addEventListener('mouseleave', () => {
+            document.documentElement.style.setProperty('--dots-op', '0');
+        });
     </script>
 </body>
 
