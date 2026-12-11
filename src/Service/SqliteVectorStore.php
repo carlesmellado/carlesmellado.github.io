@@ -47,6 +47,49 @@ class SqliteVectorStore implements VectorStoreInterface
         return $nodes;
     }
 
+    public function incrementStat(string $key): int
+    {
+        $this->ensureStatsSchema();
+        $sql = 'INSERT INTO stats (key, value) VALUES (:key, 1)
+                ON CONFLICT(key) DO UPDATE SET value = value + 1';
+
+        if ($this->vecEnabled && $this->sqlite3 !== null) {
+            $stmt = $this->sqlite3->prepare($sql);
+            $stmt->bindValue(':key', $key, \SQLITE3_TEXT);
+            $stmt->execute();
+            $res = $this->sqlite3->querySingle(
+                sprintf("SELECT value FROM stats WHERE key = '%s'", \SQLite3::escapeString($key))
+            );
+            return (int) ($res ?: 0);
+        }
+
+        $stmt = $this->pdo?->prepare($sql);
+        $stmt?->execute([':key' => $key]);
+        $sel = $this->pdo?->prepare('SELECT value FROM stats WHERE key = :key');
+        $sel?->execute([':key' => $key]);
+        return (int) ($sel?->fetchColumn() ?: 0);
+    }
+
+    public function getStats(): array
+    {
+        $this->ensureStatsSchema();
+        $rows = $this->fetchAll('SELECT key, value FROM stats');
+        $stats = ['visits' => 0, 'interactions' => 0];
+        foreach ($rows as $row) {
+            $k = (string) $row['key'];
+            if (array_key_exists($k, $stats)) {
+                $stats[$k] = (int) $row['value'];
+            }
+        }
+        return $stats;
+    }
+
+    private function ensureStatsSchema(): void
+    {
+        $this->initConnection();
+        $this->exec('CREATE TABLE IF NOT EXISTS stats (key TEXT PRIMARY KEY, value INTEGER NOT NULL DEFAULT 0)');
+    }
+
     public function ensureSchema(): void
     {
         $this->initConnection();

@@ -933,6 +933,19 @@
             font-size: 0.86rem;
         }
 
+        .corner-stats {
+            position: fixed;
+            bottom: 0.9rem;
+            left: 1.25rem;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            opacity: 0.48;
+            letter-spacing: 0.03em;
+            pointer-events: none;
+            z-index: 10;
+        }
+
         @media (max-width: 640px) {
             .topbar {
                 padding: 0 1rem;
@@ -1091,6 +1104,8 @@
             </div>
         </div>
     </div>
+
+    <div class="corner-stats" id="cornerStats" aria-hidden="true"></div>
 
     <script>
         const appShell = document.getElementById('appShell');
@@ -1428,6 +1443,7 @@
                 await streamChatRequest(text, (event, payload) => {
                     if (event === 'meta') {
                         meta = payload;
+                        if (payload.stats) updateCornerStats(payload.stats);
                     } else if (event === 'delta') {
                         fullAnswer += payload.text || '';
                         turn.textEl.innerHTML = renderSafeMarkdown(fullAnswer);
@@ -1559,6 +1575,12 @@
             return `Explica'm què consta sobre: ${node.title || 'el teu portafoli'}`;
         }
 
+        function updateCornerStats(stats) {
+            const el = document.getElementById('cornerStats');
+            if (!el || !stats) return;
+            el.textContent = `${Number(stats.visits || 0)} / ${Number(stats.interactions || 0)}`;
+        }
+
         async function loadRagUniverse() {
             const orbit = document.getElementById('universeOrbit');
             const universeEl = document.getElementById('ragUniverse');
@@ -1566,10 +1588,14 @@
 
             let ragNodes = [];
             try {
-                const res = await fetch('/api/chat/universe');
+                const isNewVisit = !sessionStorage.getItem('cm_v');
+                const url = isNewVisit ? '/api/chat/universe?count=1' : '/api/chat/universe';
+                const res = await fetch(url);
                 if (res.ok) {
+                    if (isNewVisit) sessionStorage.setItem('cm_v', '1');
                     const data = await res.json();
                     ragNodes = Array.isArray(data.nodes) ? data.nodes : [];
+                    if (data.stats) updateCornerStats(data.stats);
                 }
             } catch {}
 

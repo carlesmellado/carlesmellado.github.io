@@ -53,4 +53,11 @@ interface VectorStoreInterface
      * @return array<int, array{source_url: string, topic: string, title: string}>
      */
     public function getUniverseNodes(): array;
+
+    public function incrementStat(string $key): int;
+
+    /**
+     * @return array{visits: int, interactions: int}
+     */
+    public function getStats(): array;
 }

@@ -33,10 +33,15 @@ class ChatController extends AbstractController
     }
 
     #[Route('/universe', name: 'api_chat_universe', methods: ['GET'])]
-    public function universe(): JsonResponse
+    public function universe(Request $request): JsonResponse
     {
+        if ($request->query->getBoolean('count')) {
+            $this->vectorStore->incrementStat('visits');
+        }
+
         return new JsonResponse([
             'nodes' => $this->vectorStore->getUniverseNodes(),
+            'stats' => $this->vectorStore->getStats(),
         ]);
     }
 
@@ -132,6 +137,7 @@ class ChatController extends AbstractController
             $emit('meta', [
                 'thumbs' => $prepared['thumbs'],
                 'sources' => $prepared['sources'],
+                'stats' => $prepared['stats'],
                 'trace' => [
                     'chunks' => $prepared['traceChunks'],
                     'vector_engine' => $this->vectorStore->getEngineName(),
@@ -236,11 +242,14 @@ class ChatController extends AbstractController
             }
         }
 
+        $this->vectorStore->incrementStat('interactions');
+
         return [
             'systemPrompt' => $this->buildSystemPrompt($contextBlocks),
             'messages' => array_merge($history, [['role' => 'user', 'content' => $message]]),
             'thumbs' => $thumbs,
             'sources' => $sources,
+            'stats' => $this->vectorStore->getStats(),
             'traceChunks' => array_map(
                 static fn(array $m): array => ['id' => $m['id'], 'source' => $m['source_url'], 'score' => $m['score']],
                 $matches
